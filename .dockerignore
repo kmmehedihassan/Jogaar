@@ -4,3 +4,4 @@ server/data
 .git
 .env.local
 *.log
+deploy/.env
