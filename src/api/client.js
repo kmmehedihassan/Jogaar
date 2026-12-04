@@ -39,5 +39,7 @@ export const {
   getAdminOverview,
   adminUpdateCampaign,
   resolveReport,
+  getPaymentConfig,
+  startCheckout,
   resetLocalData,
 } = impl;

@@ -78,4 +78,18 @@ export const adminUpdateCampaign = (token, id, data) =>
 export const resolveReport = (token, id, action) =>
   request(`/admin/reports/${enc(id)}/resolve`, { method: "POST", token, body: { action } });
 
+let configPromise = null;
+/** Which checkout the server uses ("sslcommerz" or "demo"). Fetched once per page load. */
+export const getPaymentConfig = () => {
+  if (!configPromise) {
+    configPromise = request("/config").catch((err) => {
+      configPromise = null;
+      throw err;
+    });
+  }
+  return configPromise;
+};
+export const startCheckout = (token, id, data) =>
+  request(`/campaigns/${enc(id)}/checkout`, { method: "POST", token, body: data });
+
 export function resetLocalData() {}
