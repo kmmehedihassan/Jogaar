@@ -102,6 +102,22 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at INTEGER NOT NULL,
   read_at INTEGER
 );
+CREATE TABLE IF NOT EXISTS payments (
+  tran_id TEXT PRIMARY KEY,
+  campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  amount INTEGER NOT NULL,
+  reward_id TEXT,
+  message TEXT NOT NULL DEFAULT '',
+  anonymous INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'failed', 'cancelled')),
+  val_id TEXT,
+  method TEXT,
+  pledge_id TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_reports_open ON reports(resolved_at);
 CREATE INDEX IF NOT EXISTS idx_pledges_campaign ON pledges(campaign_id);
