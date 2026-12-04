@@ -1,0 +1,5 @@
+# Caddy requests and renews the HTTPS certificate for $DOMAIN automatically.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:4000
+}
