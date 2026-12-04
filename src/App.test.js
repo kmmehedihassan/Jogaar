@@ -365,3 +365,16 @@ test("non-admins are sent away from the admin page", async () => {
   renderAt("/admin");
   expect(await screen.findByRole("heading", { name: "Hi, Someone" })).toBeInTheDocument();
 });
+
+test("returning from the payment page shows the result once", async () => {
+  renderAt("/campaigns/retro-cafe?payment=cancelled");
+  expect(await screen.findByText("You cancelled the payment. Nothing was charged.")).toBeInTheDocument();
+});
+
+test("a successful payment return thanks the backer", async () => {
+  renderAt("/campaigns/retro-cafe?payment=success");
+  expect(
+    await screen.findByText("Thank you! Your payment was received and your contribution is now counted.")
+  ).toBeInTheDocument();
+  expect(screen.getByText("Payment received. Thank you for your support!")).toBeInTheDocument();
+});

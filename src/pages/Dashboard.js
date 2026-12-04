@@ -6,6 +6,7 @@ import ProgressBar from "../components/ProgressBar";
 import { changePassword, getDashboard, resetLocalData, USING_SERVER } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useUi } from "../context/UiContext";
+import { METHOD_BN } from "./CampaignDetail";
 import {
   campaignImage,
   daysLeft,
@@ -24,7 +25,6 @@ const TABS = [
   { id: "saved", key: "dash.tabSaved" },
   { id: "settings", key: "dash.tabSettings" },
 ];
-const METHOD_BN = { bKash: "বিকাশ", Nagad: "নগদ", Card: "কার্ড" };
 const PASSWORD_RE = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}$/;
 
 function CampaignRow({ c }) {

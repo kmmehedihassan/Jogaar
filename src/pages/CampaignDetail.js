@@ -12,12 +12,22 @@ import {
   HiFlag,
   HiBadgeCheck,
   HiEyeOff,
+  HiLockClosed,
 } from "react-icons/hi";
 import ReportDialog from "../components/ReportDialog";
 import ProgressBar from "../components/ProgressBar";
 import { SaveButton, ShareButton } from "../components/CampaignActions";
 import { Alert, Field, Spinner, useDocumentTitle } from "../components/common";
-import { addComment, deleteCampaign, deleteComment, getCampaign, pledge, postUpdate } from "../api/client";
+import {
+  addComment,
+  deleteCampaign,
+  deleteComment,
+  getCampaign,
+  getPaymentConfig,
+  pledge,
+  postUpdate,
+  startCheckout,
+} from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useUi } from "../context/UiContext";
 import {
@@ -34,7 +44,14 @@ import NotFound from "./NotFound";
 
 const PRESETS = [500, 1000, 2500, 5000];
 const METHODS = ["bKash", "Nagad", "Card"];
-const METHOD_BN = { bKash: "বিকাশ", Nagad: "নগদ", Card: "কার্ড" };
+export const METHOD_BN = {
+  bKash: "বিকাশ",
+  Nagad: "নগদ",
+  Card: "কার্ড",
+  Rocket: "রকেট",
+  Upay: "উপায়",
+  "Internet banking": "ইন্টারনেট ব্যাংকিং",
+};
 
 const remaining = (r) => (r.limit ? Math.max(0, r.limit - (r.claimed || 0)) : null);
 
@@ -109,6 +126,18 @@ function PledgeForm({ campaign, onPledged }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
+  const [config, setConfig] = useState({ payments: "demo", sandbox: true });
+
+  useEffect(() => {
+    let alive = true;
+    getPaymentConfig()
+      .then((c) => alive && setConfig(c))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const online = config.payments === "sslcommerz";
 
   if (!user) {
     return (
@@ -170,6 +199,23 @@ function PledgeForm({ campaign, onPledged }) {
     if (value > 1000000) return setError(t("pledge.max"));
     if (reward && value < reward.amount) return setError(t("pledge.belowReward"));
     setBusy(true);
+    if (online) {
+      // Real payment: hand over to the gateway's secure page. The contribution is recorded
+      // when the gateway confirms it, and the backer comes back to this page.
+      try {
+        const { url } = await startCheckout(token, campaign.id, {
+          amount: value,
+          message,
+          anonymous,
+          rewardId: reward ? reward.id : null,
+        });
+        window.location.assign(url);
+      } catch (err) {
+        setError(tErr(err.message));
+        setBusy(false);
+      }
+      return undefined;
+    }
     try {
       const result = await pledge(token, campaign.id, {
         amount: value,
@@ -217,13 +263,15 @@ function PledgeForm({ campaign, onPledged }) {
         onChange={(e) => setAmount(e.target.value)}
         hint={left > 0 && value >= left ? t("pledge.fullyFunds") : undefined}
       />
-      <Field label={t("pledge.method")} name="method" as="select" value={method} onChange={(e) => setMethod(e.target.value)}>
-        {METHODS.map((m) => (
-          <option key={m} value={m}>
-            {lang === "bn" ? METHOD_BN[m] : m}
-          </option>
-        ))}
-      </Field>
+      {!online && (
+        <Field label={t("pledge.method")} name="method" as="select" value={method} onChange={(e) => setMethod(e.target.value)}>
+          {METHODS.map((m) => (
+            <option key={m} value={m}>
+              {lang === "bn" ? METHOD_BN[m] : m}
+            </option>
+          ))}
+        </Field>
+      )}
       <Field
         label={t("pledge.message")}
         name="message"
@@ -240,9 +288,22 @@ function PledgeForm({ campaign, onPledged }) {
       </label>
       <Alert>{error}</Alert>
       <button className="btn btn--primary btn--block btn--lg" disabled={busy}>
-        {busy ? t("pledge.processing") : t("pledge.backWith", { amount: formatTaka(value) })}
+        {busy
+          ? online
+            ? t("pledge.redirecting")
+            : t("pledge.processing")
+          : online
+          ? t("pledge.payWith", { amount: formatTaka(value) })
+          : t("pledge.backWith", { amount: formatTaka(value) })}
       </button>
-      <p className="small muted text-center">{t("pledge.demo")}</p>
+      {online ? (
+        <p className="small muted text-center pay-note">
+          <HiLockClosed aria-hidden="true" /> {t("pledge.secure")}
+          {config.sandbox && <span className="pay-note__test"> {t("pledge.sandbox")}</span>}
+        </p>
+      ) : (
+        <p className="small muted text-center">{t("pledge.demo")}</p>
+      )}
     </form>
   );
 }
@@ -414,6 +475,18 @@ export default function CampaignDetail() {
   const [data, setData] = useState(undefined);
   const [tab, setTab] = useState("story");
   const [reporting, setReporting] = useState(null);
+  const location = useLocation();
+  const [paymentResult, setPaymentResult] = useState(null);
+
+  // Backers come back from the payment page with ?payment=success|failed|cancelled|pending.
+  useEffect(() => {
+    const result = new URLSearchParams(location.search).get("payment");
+    if (!result) return;
+    setPaymentResult(result);
+    if (result === "success") toast(t("toast.paid"));
+    history.replace({ pathname: location.pathname, search: "" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search]);
   useDocumentTitle(data && data.campaign ? data.campaign.title : t("detail.back"));
 
   useEffect(() => {
@@ -479,6 +552,11 @@ export default function CampaignDetail() {
           )}
           {pct >= 100 && <span className="badge-funded badge-funded--inline">{t("card.badgeFunded")}</span>}
         </div>
+        {paymentResult && (
+          <Alert type={paymentResult === "success" ? "success" : paymentResult === "pending" ? "info" : "error"}>
+            {t(`payment.${paymentResult}`)}
+          </Alert>
+        )}
         {campaign.hidden && (
           <Alert type="info">
             <HiEyeOff aria-hidden="true" /> {t("detail.hiddenNotice")}

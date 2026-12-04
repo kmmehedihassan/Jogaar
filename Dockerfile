@@ -1,6 +1,7 @@
 # Jogaar: website + API server in one image.
 #   docker build -t jogaar .
 #   docker run -p 4000:4000 -v jogaar-data:/app/server/data -e ADMIN_EMAILS=you@example.com jogaar
+# Real payments: add -e SSLCOMMERZ_STORE_ID=... -e SSLCOMMERZ_STORE_PASSWORD=... -e PUBLIC_URL=https://your.domain
 
 FROM node:22-bookworm-slim AS build
 WORKDIR /app

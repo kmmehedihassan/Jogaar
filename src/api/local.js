@@ -510,6 +510,17 @@ export async function getDashboard(token) {
   return { myCampaigns, myPledges, saved };
 }
 
+/* ------------------------------- payments ------------------------------- */
+
+/** The browser-only store has no payment gateway: contributions use the demo checkout. */
+export async function getPaymentConfig() {
+  return { payments: "demo", sandbox: true };
+}
+
+export async function startCheckout() {
+  throw new ApiError("Online payments need the Jogaar server.", null, 409);
+}
+
 /* ---------------------------- notifications ---------------------------- */
 
 export async function getNotifications(token) {

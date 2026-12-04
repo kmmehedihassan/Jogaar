@@ -895,3 +895,8 @@ body.no-scroll { overflow: hidden; }
   .kpis--5 { grid-template-columns: 1fr 1fr; }
   .admin-row__actions { width: 100%; }
 }
+
+/* ============================== v5 additions ============================== */
+.pay-note { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+.pay-note svg { color: var(--primary); }
+.pay-note__test { color: var(--accent-600); font-weight: 700; }

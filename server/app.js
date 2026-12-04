@@ -5,6 +5,7 @@
  */
 const crypto = require("crypto");
 const express = require("express");
+const { methodFromCardType, PaymentGatewayError } = require("./sslcommerz");
 
 const DAY = 24 * 60 * 60 * 1000;
 const SESSION_TTL = 30 * DAY;
@@ -66,9 +67,16 @@ function createLimiter({ max, windowMs }) {
 
 /**
  * @param db       better-sqlite3 database from openDb()
- * @param options  { adminEmails: string[] } — accounts with these emails are admins
+ * @param options
+ *   adminEmails  accounts with these emails are admins
+ *   payments     a payment gateway from createSslcommerz(), or null for the demo checkout
+ *   publicUrl    address the payment gateway sends callbacks to (this server)
+ *   siteUrl      address of the website, where backers return after paying
  */
 function createApp(db, options = {}) {
+  const payments = options.payments || null;
+  const publicUrl = (options.publicUrl || "http://localhost:4000").replace(/\/+$/, "");
+  const siteUrl = (options.siteUrl || publicUrl).replace(/\/+$/, "");
   const adminEmails = new Set(
     (options.adminEmails || (process.env.ADMIN_EMAILS || "").split(","))
       .map((e) => e.trim().toLowerCase())
@@ -484,55 +492,221 @@ function createApp(db, options = {}) {
     })
   );
 
+  function validAmount(value) {
+    const amount = Math.round(Number(value));
+    if (!Number.isFinite(amount) || amount < 100) fail(400, "The minimum contribution is ৳100.", "amount");
+    if (amount > 1000000) fail(400, "The maximum single contribution is ৳10,00,000.", "amount");
+    return amount;
+  }
+
+  /** Checks that `user` may back campaign `row` with `amount` (and the reward, if any). Returns the reward. */
+  function checkPledge(row, user, amount, rewardId) {
+    if (row.hidden) fail(409, "This campaign is under review.");
+    if (row.ends_at <= Date.now()) fail(409, "This campaign has ended.");
+    if (row.owner_id === user.id) fail(403, "You can't back your own campaign.");
+    if (!rewardId) return null;
+    const reward = JSON.parse(row.rewards).find((r) => r.id === rewardId);
+    if (!reward) fail(409, "That reward is no longer available.");
+    if (amount < reward.amount) fail(400, "Your contribution is below this reward's minimum.", "amount");
+    if (reward.limit && rewardClaimed(row.id, reward.id) >= reward.limit) fail(409, "This reward has sold out.");
+    return reward;
+  }
+
+  const rewardClaimed = (campaignId, rewardId) =>
+    db.prepare("SELECT COUNT(*) AS n FROM pledges WHERE campaign_id = ? AND reward_id = ?").get(campaignId, rewardId).n;
+
+  /** Inserts a pledge and updates the campaign totals. Call inside a transaction. */
+  function recordPledge(row, user, { amount, method, message, anonymous, reward }) {
+    const repeat = db.prepare("SELECT 1 FROM pledges WHERE campaign_id = ? AND user_id = ?").get(row.id, user.id);
+    const record = {
+      id: randomId(8),
+      campaign_id: row.id,
+      user_id: user.id,
+      user_name: anonymous ? "Anonymous" : user.name,
+      amount,
+      message: str(message).slice(0, 280),
+      method,
+      reward_id: reward ? reward.id : null,
+      reward_title: reward ? reward.title : null,
+      created_at: Date.now(),
+    };
+    db.prepare(`INSERT INTO pledges (id, campaign_id, user_id, user_name, amount, message, method, reward_id, reward_title, created_at)
+      VALUES (@id, @campaign_id, @user_id, @user_name, @amount, @message, @method, @reward_id, @reward_title, @created_at)`).run(record);
+    db.prepare("UPDATE campaigns SET raised = raised + ?, backers = backers + ? WHERE id = ?").run(amount, repeat ? 0 : 1, row.id);
+    notify(row.owner_id, "pledge", row, record.user_name, amount);
+    return record;
+  }
+
+  // Demo checkout: records the pledge straight away. Turned off when a real gateway is configured.
   api.post(
     "/campaigns/:id/pledges",
     h(async (req, res) => {
       const user = auth(req);
-      const amount = Math.round(Number(req.body.amount));
-      if (!Number.isFinite(amount) || amount < 100) fail(400, "The minimum contribution is ৳100.", "amount");
-      if (amount > 1000000) fail(400, "The maximum single contribution is ৳10,00,000.", "amount");
+      if (payments) fail(409, "Please complete your contribution on the payment page.");
+      const amount = validAmount(req.body.amount);
       const method = METHODS.includes(req.body.method) ? req.body.method : fail(400, "Choose a payment method.", "method");
-
       const pledge = db.transaction(() => {
         const row = findCampaign(req.params.id, user);
-        if (row.hidden) fail(409, "This campaign is under review.");
-        if (row.ends_at <= Date.now()) fail(409, "This campaign has ended.");
-        if (row.owner_id === user.id) fail(403, "You can't back your own campaign.");
-        let reward = null;
-        if (req.body.rewardId) {
-          reward = JSON.parse(row.rewards).find((r) => r.id === req.body.rewardId);
-          if (!reward) fail(409, "That reward is no longer available.");
-          if (amount < reward.amount) fail(400, "Your contribution is below this reward's minimum.", "amount");
-          const claimed = db
-            .prepare("SELECT COUNT(*) AS n FROM pledges WHERE campaign_id = ? AND reward_id = ?")
-            .get(row.id, reward.id).n;
-          if (reward.limit && claimed >= reward.limit) fail(409, "This reward has sold out.");
-        }
-        const repeat = db.prepare("SELECT 1 FROM pledges WHERE campaign_id = ? AND user_id = ?").get(row.id, user.id);
-        const record = {
-          id: randomId(8),
-          campaign_id: row.id,
-          user_id: user.id,
-          user_name: req.body.anonymous ? "Anonymous" : user.name,
+        const reward = checkPledge(row, user, amount, req.body.rewardId);
+        return recordPledge(row, user, {
           amount,
-          message: str(req.body.message).slice(0, 280),
           method,
-          reward_id: reward ? reward.id : null,
-          reward_title: reward ? reward.title : null,
-          created_at: Date.now(),
-        };
-        db.prepare(`INSERT INTO pledges (id, campaign_id, user_id, user_name, amount, message, method, reward_id, reward_title, created_at)
-          VALUES (@id, @campaign_id, @user_id, @user_name, @amount, @message, @method, @reward_id, @reward_title, @created_at)`).run(record);
-        db.prepare("UPDATE campaigns SET raised = raised + ?, backers = backers + ? WHERE id = ?").run(
-          amount,
-          repeat ? 0 : 1,
-          row.id
-        );
-        notify(row.owner_id, "pledge", row, record.user_name, amount);
-        return record;
+          message: req.body.message,
+          anonymous: Boolean(req.body.anonymous),
+          reward,
+        });
       })();
-
       res.status(201).json({ campaign: presentCampaign(q.campaign.get(pledge.campaign_id)), pledge: presentPledge(pledge) });
+    })
+  );
+
+  /* ------------------------------ payments ------------------------------ */
+
+  api.get("/config", (req, res) =>
+    res.json({ payments: payments ? payments.name : "demo", sandbox: payments ? Boolean(payments.sandbox) : true })
+  );
+
+  // Real checkout: create a pending payment and send the backer to the gateway's payment page.
+  api.post(
+    "/campaigns/:id/checkout",
+    h(async (req, res) => {
+      const user = auth(req);
+      if (!payments) fail(409, "Online payments are not set up on this server.");
+      const amount = validAmount(req.body.amount);
+      const row = findCampaign(req.params.id, user);
+      const reward = checkPledge(row, user, amount, req.body.rewardId);
+      const tranId = `JGR${Date.now().toString(36).toUpperCase()}${randomId(6).toUpperCase()}`;
+      const now = Date.now();
+      db.prepare(`INSERT INTO payments (tran_id, campaign_id, user_id, amount, reward_id, message, anonymous, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        tranId,
+        row.id,
+        user.id,
+        amount,
+        reward ? reward.id : null,
+        str(req.body.message).slice(0, 280),
+        req.body.anonymous ? 1 : 0,
+        now,
+        now
+      );
+      try {
+        const session = await payments.createSession({
+          tranId,
+          amount,
+          productName: `Contribution to ${row.title}`,
+          customer: { name: user.name, email: user.email, phone: user.contact },
+          urls: {
+            success: `${publicUrl}/api/payments/success`,
+            fail: `${publicUrl}/api/payments/fail`,
+            cancel: `${publicUrl}/api/payments/cancel`,
+            ipn: `${publicUrl}/api/payments/ipn`,
+          },
+        });
+        res.status(201).json({ url: session.url, tranId });
+      } catch (err) {
+        db.prepare("UPDATE payments SET status = 'failed', updated_at = ? WHERE tran_id = ?").run(Date.now(), tranId);
+        if (err instanceof PaymentGatewayError) {
+          console.error(err.message);
+          fail(502, "The payment service is unavailable right now. Please try again in a few minutes.");
+        }
+        throw err;
+      }
+    })
+  );
+
+  /**
+   * Confirms a payment with the gateway and records the pledge exactly once.
+   * Returns the payment row (or null if the tran_id is unknown).
+   */
+  async function confirmPayment(tranId, valId) {
+    const payment = db.prepare("SELECT * FROM payments WHERE tran_id = ?").get(String(tranId || ""));
+    if (!payment) return null;
+    if (payment.status === "paid") return payment;
+    if (!valId) return payment;
+    const v = await payments.validate(String(valId));
+    if (!v.valid || v.tranId !== payment.tran_id || v.currency !== "BDT" || Math.abs(v.amount - payment.amount) > 0.01) {
+      console.warn(`Payment ${payment.tran_id} failed validation (status ${v.status}).`);
+      return payment;
+    }
+    db.transaction(() => {
+      const current = db.prepare("SELECT * FROM payments WHERE tran_id = ?").get(payment.tran_id);
+      if (current.status === "paid") return; // a parallel callback got here first
+      const row = q.campaign.get(payment.campaign_id);
+      const user = q.userById.get(payment.user_id);
+      if (!row || !user) return;
+      // The money has moved, so the pledge is always recorded. A reward that sold out
+      // while the backer was paying is dropped rather than overbooked.
+      let reward = payment.reward_id ? JSON.parse(row.rewards).find((r) => r.id === payment.reward_id) || null : null;
+      if (reward && reward.limit && rewardClaimed(row.id, reward.id) >= reward.limit) reward = null;
+      const pledge = recordPledge(row, user, {
+        amount: payment.amount,
+        method: methodFromCardType(v.cardType),
+        message: payment.message,
+        anonymous: Boolean(payment.anonymous),
+        reward,
+      });
+      db.prepare("UPDATE payments SET status = 'paid', val_id = ?, method = ?, pledge_id = ?, updated_at = ? WHERE tran_id = ?").run(
+        String(valId),
+        v.cardType,
+        pledge.id,
+        Date.now(),
+        payment.tran_id
+      );
+    })();
+    return db.prepare("SELECT * FROM payments WHERE tran_id = ?").get(payment.tran_id);
+  }
+
+  const backTo = (payment, result) =>
+    payment
+      ? `${siteUrl}/campaigns/${encodeURIComponent(payment.campaign_id)}?payment=${result}`
+      : `${siteUrl}/discover?payment=${result}`;
+
+  // The gateway sends the backer's browser to these with a form POST.
+  const formBody = express.urlencoded({ extended: false, limit: "100kb" });
+
+  api.post(
+    "/payments/success",
+    formBody,
+    h(async (req, res) => {
+      if (!payments) return res.redirect(303, `${siteUrl}/`);
+      let payment;
+      try {
+        payment = await confirmPayment(req.body.tran_id, req.body.val_id);
+      } catch (err) {
+        console.error(err.message);
+        payment = db.prepare("SELECT * FROM payments WHERE tran_id = ?").get(String(req.body.tran_id || ""));
+        return res.redirect(303, backTo(payment, "pending"));
+      }
+      return res.redirect(303, backTo(payment, payment && payment.status === "paid" ? "success" : "failed"));
+    })
+  );
+
+  for (const outcome of ["fail", "cancel"]) {
+    api.post(
+      `/payments/${outcome}`,
+      formBody,
+      h(async (req, res) => {
+        const payment = db.prepare("SELECT * FROM payments WHERE tran_id = ?").get(String(req.body.tran_id || ""));
+        if (payment && payment.status === "pending") {
+          db.prepare("UPDATE payments SET status = ?, updated_at = ? WHERE tran_id = ?").run(
+            outcome === "fail" ? "failed" : "cancelled",
+            Date.now(),
+            payment.tran_id
+          );
+        }
+        res.redirect(303, backTo(payment, outcome === "fail" ? "failed" : "cancelled"));
+      })
+    );
+  }
+
+  // Server-to-server notice from the gateway; confirms the payment even if the backer closed the tab.
+  api.post(
+    "/payments/ipn",
+    formBody,
+    h(async (req, res) => {
+      if (!payments) return res.status(404).end();
+      const payment = await confirmPayment(req.body.tran_id, req.body.val_id);
+      return res.status(payment ? 200 : 404).json({ status: payment ? payment.status : "unknown" });
     })
   );
 
