@@ -8,7 +8,8 @@ import "./styles/global.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <BrowserRouter>
+    {/* PUBLIC_URL is "/Jogaar" on GitHub Pages and empty everywhere else. */}
+    <BrowserRouter basename={process.env.PUBLIC_URL || undefined}>
       <UiProvider>
         <AuthProvider>
           <App />

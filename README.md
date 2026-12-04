@@ -16,6 +16,13 @@ Jogaar is a crowdfunding platform for small businesses and aspiring entrepreneur
 - **Bangla and English**: switch language from the navbar; numbers and dates use Bangla digits.
 - **Dark mode**, notifications, loading placeholders, and a responsive layout for phone, tablet and desktop.
 
+## Hosting for free
+
+- **Website only:** GitHub Pages publishes it automatically to https://kmmehedihassan.github.io/Jogaar/ once Pages is switched on (Settings → Pages → Source: GitHub Actions).
+- **Full app (server, database, payments):** Oracle Cloud Always Free plus the one-command setup in [`deploy/`](deploy/README.md), with free HTTPS.
+
+The step-by-step guide is in [deploy/README.md](deploy/README.md).
+
 ## Getting started
 
 ```bash

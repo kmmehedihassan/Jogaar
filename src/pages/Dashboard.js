@@ -122,7 +122,7 @@ function DangerZone() {
     if (!window.confirm(t("settings.resetConfirm"))) return;
     await logout();
     resetLocalData();
-    window.location.assign("/");
+    window.location.assign(`${process.env.PUBLIC_URL || ""}/`);
   };
   return (
     <div className="card form-card danger-zone">
