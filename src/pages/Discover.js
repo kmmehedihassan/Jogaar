@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useHistory, useLocation } from "react-router-dom";
 import { HiSearch } from "react-icons/hi";
 import CampaignCard from "../components/CampaignCard";
@@ -26,6 +26,20 @@ export default function Discover() {
   const params = new URLSearchParams(location.search);
   const category = params.get("category") || "All";
   const [query, setQueryState] = useState(params.get("q") || "");
+  const searchRef = useRef(null);
+
+  // Press "/" anywhere on the page to jump to the search box.
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = (e.target.tagName || "").toLowerCase();
+      if (e.key === "/" && !["input", "textarea", "select"].includes(tag) && !e.target.isContentEditable) {
+        e.preventDefault();
+        if (searchRef.current) searchRef.current.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [sort, setSort] = useState("trending");
   const [showEnded, setShowEnded] = useState(false);
@@ -91,12 +105,16 @@ export default function Discover() {
         <label className="search">
           <HiSearch aria-hidden="true" />
           <input
+            ref={searchRef}
             type="search"
             placeholder={t("discover.search")}
             aria-label={t("discover.searchLabel")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          <kbd className="search__kbd" aria-hidden="true" title={t("discover.shortcut")}>
+            /
+          </kbd>
         </label>
         <div className="toolbar__right">
           <label className="checkbox">
@@ -138,6 +156,7 @@ export default function Discover() {
         <CardGridSkeleton count={6} />
       ) : results.length ? (
         <>
+          <h2 className="sr-only">{t("discover.resultsHeading")}</h2>
           <p className="muted small">
             {t("discover.showing", {
               shown: formatNumber(Math.min(limit, results.length)),
@@ -145,8 +164,8 @@ export default function Discover() {
             })}
           </p>
           <div className="grid grid--3">
-            {results.slice(0, limit).map((c) => (
-              <CampaignCard key={c.id} campaign={c} />
+            {results.slice(0, limit).map((c, i) => (
+              <CampaignCard key={c.id} campaign={c} priority={i < 3} />
             ))}
           </div>
           {results.length > limit && (
@@ -159,7 +178,7 @@ export default function Discover() {
         </>
       ) : (
         <div className="empty">
-          <h3>{t("discover.emptyTitle")}</h3>
+          <h2 className="empty__title">{t("discover.emptyTitle")}</h2>
           <p className="muted">{t("discover.emptyText")}</p>
           <button
             className="btn btn--outline"

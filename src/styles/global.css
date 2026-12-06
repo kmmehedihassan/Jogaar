@@ -7,7 +7,7 @@
   --accent-600: #d97f06;
   --text: #0f172a;
   --text-2: #334155;
-  --muted: #64748b;
+  --muted: #566173; /* 4.5:1+ on every light background, incl. tinted sections */
   --border: #e2e8f0;
   --bg: #fbfaf7;
   --surface: #ffffff;
@@ -94,6 +94,18 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
 p { margin: 0 0 1em; }
 a { color: var(--primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
+/* Links inside sentences are underlined so they don't rely on colour alone. */
+p a, li a:not(.btn), .field__hint a { text-decoration: underline; text-underline-offset: 2px; }
+.footer li a, .nav a, .card a, a.card, a.link-arrow, a.row-card { text-decoration: none; }
+
+/* Keyboard users can jump past the navigation. */
+.skip-link {
+  position: absolute; left: 12px; top: -60px; z-index: 200;
+  padding: 10px 16px; border-radius: 10px;
+  background: var(--primary); color: #fff; font-weight: 700;
+}
+.skip-link:focus { top: 12px; text-decoration: none; }
+main:focus { outline: none; }
 button { font: inherit; cursor: pointer; }
 :focus-visible {
   outline: 3px solid rgba(11, 122, 85, 0.45);
@@ -114,7 +126,8 @@ button { font: inherit; cursor: pointer; }
 .text-right { text-align: right; }
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.app__main { flex: 1; }
+/* Keeps the footer below the screen while a page loads, so nothing jumps when it appears. */
+.app__main { flex: 1; min-height: 100vh; }
 
 .container {
   width: 100%;
@@ -348,7 +361,8 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
   background: var(--primary-50); color: var(--primary); margin-bottom: 16px;
 }
 .feature svg { padding: 12px; }
-.step__num { position: absolute; right: 24px; top: 20px; font-size: 2.5rem; font-weight: 800; color: var(--tint); }
+/* Decorative "01/02/03" drawn with CSS so it is invisible to screen readers and contrast checks. */
+.step::after { content: attr(data-num); position: absolute; right: 24px; top: 20px; font-size: 2.5rem; font-weight: 800; color: var(--tint); line-height: 1.2; pointer-events: none; }
 .step p, .feature p { margin: 0; }
 
 /* Story cards */
@@ -384,7 +398,7 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 .footer { background: #0b1f18; color: rgba(255, 255, 255, 0.72); padding: 64px 0 0; margin-top: 0; }
 .footer__grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 32px; }
 .footer__brand p { margin: 16px 0 20px; max-width: 30ch; }
-.footer h4 { color: #fff; font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 16px; }
+.footer__title { color: #fff; font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 16px; }
 .footer ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .footer a { color: rgba(255, 255, 255, 0.72); }
 .footer a:hover { color: #fff; }
@@ -900,3 +914,56 @@ body.no-scroll { overflow: hidden; }
 .pay-note { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
 .pay-note svg { color: var(--primary); }
 .pay-note__test { color: var(--accent-600); font-weight: 700; }
+
+/* ============================== v6 additions ============================== */
+/* Hero search */
+.hero-search {
+  display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 0 0 22px;
+  padding: 6px 6px 6px 18px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.hero-search svg { color: #64748b; flex: none; font-size: 1.2rem; }
+.hero-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: #0f172a; padding: 10px 0; }
+.hero-search input::placeholder { color: #64748b; }
+.hero-search .btn { box-shadow: none; }
+.hero-search:focus-within { box-shadow: 0 0 0 4px rgba(34, 176, 125, 0.45), 0 10px 30px rgba(0, 0, 0, 0.25); }
+
+/* Card badges */
+.badge-urgent { background: #e11d48; color: #fff; }
+.badge-new { background: #2563eb; color: #fff; }
+
+/* Related campaigns */
+.related { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--border); }
+.related h2 { font-size: 1.4rem; margin-bottom: 20px; }
+
+/* Share menu */
+.share { position: relative; }
+.share__menu {
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 40; min-width: 190px; padding: 6px;
+  display: flex; flex-direction: column; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); animation: pop 0.12s ease-out;
+}
+.share__menu a, .share__menu button {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px;
+  background: none; border: 0; color: var(--text-2); font-weight: 600; font-size: 0.92rem; text-decoration: none; text-align: left;
+}
+.share__menu a:hover, .share__menu button:hover { background: var(--tint); text-decoration: none; }
+.share__wa { color: #25d366; }
+.share__fb { color: #1877f2; }
+
+/* Discover search shortcut hint */
+.search__kbd {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--tint); color: var(--muted);
+  font: 700 0.8rem var(--font);
+}
+@media (pointer: coarse) { .search__kbd { display: none; } }
+.draft-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 20px; }
+
+.empty__title { font-size: 1.15rem; }
+
+/* Language, theme and notifications sit together, also in the phone menu. */
+.nav__tools { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 880px) {
+  .nav__tools { order: -1; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+}

@@ -1,13 +1,18 @@
-import pottery from "../assets/images/pottery.jpg";
-import jewellery from "../assets/images/jewellery.jpg";
-import cafe from "../assets/images/cafe.jpg";
-import boutique from "../assets/images/boutique.jpg";
-import poultry from "../assets/images/poultry.jpg";
-import handloom from "../assets/images/handloom.jpg";
-import storyJafor from "../assets/images/story-jafor.jpg";
-import storyFrise from "../assets/images/story-frise.jpg";
-import storyAbdullah from "../assets/images/story-abdullah.jpg";
-import storyNadia from "../assets/images/story-nadia.jpg";
+import pottery from "../assets/images/pottery.webp";
+import potterySmall from "../assets/images/pottery-600.webp";
+import jewellery from "../assets/images/jewellery.webp";
+import cafe from "../assets/images/cafe.webp";
+import boutique from "../assets/images/boutique.webp";
+import poultry from "../assets/images/poultry.webp";
+import poultrySmall from "../assets/images/poultry-600.webp";
+import handloom from "../assets/images/handloom.webp";
+import handloomSmall from "../assets/images/handloom-600.webp";
+import storyJafor from "../assets/images/story-jafor.webp";
+import storyJaforSmall from "../assets/images/story-jafor-600.webp";
+import storyFrise from "../assets/images/story-frise.webp";
+import storyAbdullah from "../assets/images/story-abdullah.webp";
+import storyNadia from "../assets/images/story-nadia.webp";
+import storyNadiaSmall from "../assets/images/story-nadia-600.webp";
 import CAMPAIGN_SEED from "./campaigns.json";
 import { buildSeed } from "./buildSeed";
 
@@ -28,6 +33,13 @@ export const IMAGES = {
   boutique,
   poultry,
   handloom,
+};
+
+/** 600px-wide versions for cards and phones (only where the original is larger). */
+export const IMAGES_SMALL = {
+  pottery: potterySmall,
+  poultry: poultrySmall,
+  handloom: handloomSmall,
 };
 
 /** Fallback cover per category for campaigns created without an upload. */
@@ -54,6 +66,7 @@ export const STORIES = [
     title: "Jafor's Story",
     business: "Corner grocery, Mirpur",
     image: storyJafor,
+    imageSmall: storyJaforSmall,
     excerpt:
       "How Jogaar helped ex-rickshaw puller Jafor recover from a devastating road accident when all hope seemed lost.",
     body: [
@@ -102,6 +115,7 @@ export const STORIES = [
     title: "Nadia's Bakery",
     business: "Bakery, Uttara",
     image: storyNadia,
+    imageSmall: storyNadiaSmall,
     excerpt:
       "Nadia used to bake for family and friends. Now she owns one of the best-loved bakeries in Uttara.",
     body: [

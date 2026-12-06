@@ -24,6 +24,7 @@ import {
   deleteComment,
   getCampaign,
   getPaymentConfig,
+  listCampaigns,
   pledge,
   postUpdate,
   startCheckout,
@@ -32,6 +33,7 @@ import { useAuth } from "../context/AuthContext";
 import { useUi } from "../context/UiContext";
 import {
   campaignImage,
+  campaignSrcSet,
   daysLeft,
   formatDate,
   formatNumber,
@@ -41,6 +43,38 @@ import {
   percentFunded,
 } from "../utils/format";
 import NotFound from "./NotFound";
+import CampaignCard from "../components/CampaignCard";
+
+/** Up to three other live campaigns: same category first, then the closest to their goal. */
+function RelatedCampaigns({ campaign }) {
+  const { t } = useUi();
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    listCampaigns()
+      .then((all) => {
+        if (!alive) return;
+        const others = all.filter((c) => c.id !== campaign.id && !isEnded(c));
+        const score = (c) => (c.category === campaign.category ? 1000 : 0) + Math.min(percentFunded(c), 100);
+        setList(others.sort((a, b) => score(b) - score(a)).slice(0, 3));
+      })
+      .catch(() => alive && setList([]));
+    return () => {
+      alive = false;
+    };
+  }, [campaign.id, campaign.category]);
+  if (!list || !list.length) return null;
+  return (
+    <section className="related" aria-labelledby="related-title">
+      <h2 id="related-title">{t("detail.related")}</h2>
+      <div className="grid grid--3">
+        {list.map((c) => (
+          <CampaignCard key={c.id} campaign={c} />
+        ))}
+      </div>
+    </section>
+  );
+}
 
 const PRESETS = [500, 1000, 2500, 5000];
 const METHODS = ["bKash", "Nagad", "Card"];
@@ -487,7 +521,10 @@ export default function CampaignDetail() {
     history.replace({ pathname: location.pathname, search: "" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
-  useDocumentTitle(data && data.campaign ? data.campaign.title : t("detail.back"));
+  useDocumentTitle(
+    data && data.campaign ? data.campaign.title : t("detail.back"),
+    data && data.campaign ? data.campaign.summary : undefined
+  );
 
   useEffect(() => {
     let alive = true;
@@ -599,7 +636,16 @@ export default function CampaignDetail() {
       </header>
 
       <div className="detail">
-        <img className="detail__img" src={campaignImage(campaign)} alt={campaign.title} />
+        <img
+          className="detail__img"
+          src={campaignImage(campaign)}
+          srcSet={campaignSrcSet(campaign)}
+          sizes="(max-width: 880px) 100vw, 760px"
+          fetchpriority="high"
+          alt={campaign.title}
+          width="1200"
+          height="675"
+        />
 
         <aside className="detail__side">
           <div className="card fund-card">
@@ -713,6 +759,7 @@ export default function CampaignDetail() {
           )}
         </div>
       </div>
+      <RelatedCampaigns campaign={campaign} />
       {reporting && <ReportDialog targetType={reporting.type} targetId={reporting.id} onClose={() => setReporting(null)} />}
     </div>
   );

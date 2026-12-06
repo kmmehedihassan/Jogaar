@@ -49,4 +49,4 @@ export function initials(name = "") {
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export { campaignImage } from "./images";
+export { campaignImage, campaignSrcSet, storySrcSet, CARD_SIZES } from "./images";

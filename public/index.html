@@ -9,6 +9,33 @@
       content="Jogaar is a crowdfunding platform for small businesses and aspiring entrepreneurs in Bangladesh."
     />
     <link rel="icon" href="%PUBLIC_URL%/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
+    <link rel="manifest" href="%PUBLIC_URL%/manifest.webmanifest" />
+
+    <!-- Link previews (WhatsApp, Facebook, X, LinkedIn). scripts/build-pages.js makes these URLs absolute. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Jogaar" />
+    <meta property="og:title" content="Jogaar — Crowdfunding for small businesses" />
+    <meta
+      property="og:description"
+      content="Back local entrepreneurs in Bangladesh, or raise money for your own business."
+    />
+    <meta property="og:image" content="%PUBLIC_URL%/img/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- The home page's hero photo is its largest element: start downloading it right away. -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="%PUBLIC_URL%/img/hero-1600.webp"
+      imagesrcset="%PUBLIC_URL%/img/hero-800.webp 800w, %PUBLIC_URL%/img/hero-1600.webp 1600w"
+      imagesizes="100vw"
+      fetchpriority="high"
+      data-home-only
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -30,7 +57,7 @@
     <title>Jogaar — Crowdfunding for small businesses</title>
   </head>
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <noscript>Jogaar needs JavaScript. Please enable it in your browser settings and reload the page.</noscript>
     <div id="root"></div>
   </body>
 </html>

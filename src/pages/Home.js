@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { HiArrowRight, HiLightBulb, HiShare, HiCash } from "react-icons/hi";
-import hero from "../assets/images/hero.jpg";
+import { Link, useHistory } from "react-router-dom";
+import { HiArrowRight, HiLightBulb, HiShare, HiCash, HiSearch } from "react-icons/hi";
 import CampaignCard from "../components/CampaignCard";
 import Faq from "../components/Faq";
 import { useDocumentTitle } from "../components/common";
@@ -9,7 +8,9 @@ import { CardGridSkeleton } from "../components/Skeleton";
 import { listCampaigns } from "../api/client";
 import { useUi } from "../context/UiContext";
 import { CATEGORIES, STORIES } from "../data/seed";
-import { formatNumber, formatTaka, isEnded, percentFunded } from "../utils/format";
+import { CARD_SIZES, formatNumber, formatTaka, isEnded, percentFunded, storySrcSet } from "../utils/format";
+
+const HERO = `${process.env.PUBLIC_URL || ""}/img/hero`;
 
 export const STEPS = [
   { icon: HiLightBulb, key: "step1" },
@@ -22,9 +23,8 @@ export function Steps() {
   return (
     <div className="grid grid--3">
       {STEPS.map(({ icon: Icon, key }, i) => (
-        <div key={key} className="step">
+        <div key={key} className="step" data-num={`${formatNumber(0)}${formatNumber(i + 1)}`}>
           <span className="step__icon"><Icon size={26} /></span>
-          <span className="step__num">{formatNumber(0)}{formatNumber(i + 1)}</span>
           <h3>{t(`${key}.title`)}</h3>
           <p className="muted">{t(`${key}.text`)}</p>
         </div>
@@ -36,6 +36,31 @@ export function Steps() {
 /** Story text in the current language. */
 export function storyText(story, lang) {
   return lang === "bn" && story.bn ? { ...story, ...story.bn } : story;
+}
+
+/** Search box in the hero: takes people straight to matching campaigns. */
+function HeroSearch() {
+  const { t } = useUi();
+  const history = useHistory();
+  const [q, setQ] = useState("");
+  const submit = (e) => {
+    e.preventDefault();
+    const term = q.trim();
+    history.push(term ? `/discover?q=${encodeURIComponent(term)}` : "/discover");
+  };
+  return (
+    <form className="hero-search" role="search" onSubmit={submit}>
+      <HiSearch aria-hidden="true" />
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={t("home.searchPh")}
+        aria-label={t("discover.searchLabel")}
+      />
+      <button className="btn btn--primary">{t("home.searchBtn")}</button>
+    </form>
+  );
 }
 
 export default function Home() {
@@ -75,7 +100,17 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <img className="hero__bg" src={hero} alt="" />
+        {/* Preloaded in index.html; the largest image on the page, so it loads first. */}
+        <img
+          className="hero__bg"
+          src={`${HERO}-1600.webp`}
+          srcSet={`${HERO}-800.webp 800w, ${HERO}-1600.webp 1600w`}
+          sizes="100vw"
+          alt=""
+          fetchpriority="high"
+          width="1600"
+          height="1067"
+        />
         <div className="hero__overlay" />
         <div className="container hero__content">
           <span className="eyebrow eyebrow--light">{t("home.eyebrow")}</span>
@@ -85,6 +120,7 @@ export default function Home() {
             <span className="hl">{t("home.title2")}</span>
           </h1>
           <p className="hero__lead">{t("home.lead")}</p>
+          <HeroSearch />
           <div className="hero__cta">
             <Link to="/discover" className="btn btn--primary btn--lg">{t("home.discover")}</Link>
             <Link to="/start" className="btn btn--ghost-light btn--lg">{t("nav.start")}</Link>
@@ -161,7 +197,16 @@ export default function Home() {
             return (
               <Link key={s.id} to={`/stories#${s.id}`} className="card story-card">
                 <div className="story-card__media">
-                  <img src={s.image} alt={s.name} loading="lazy" />
+                  <img
+                    src={s.image}
+                    srcSet={storySrcSet(s)}
+                    sizes={CARD_SIZES}
+                    alt={s.name}
+                    loading="lazy"
+                    decoding="async"
+                    width="600"
+                    height="450"
+                  />
                 </div>
                 <div className="story-card__body">
                   <h3>{s.title}</h3>

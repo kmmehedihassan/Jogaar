@@ -179,7 +179,7 @@ function Settings() {
 function Empty({ title, text, to, cta }) {
   return (
     <div className="empty">
-      <h3>{title}</h3>
+      <h2 className="empty__title">{title}</h2>
       <p className="muted">{text}</p>
       <Link to={to} className="btn btn--primary">
         {cta}

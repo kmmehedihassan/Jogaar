@@ -78,25 +78,27 @@ export default function Navbar() {
           </div>
 
           <div className="nav__actions">
-            <button
-              className="lang-btn"
-              onClick={() => setLang(lang === "bn" ? "en" : "bn")}
-              aria-label={t("nav.languageLabel")}
-              title={t("nav.languageLabel")}
-              lang={lang === "bn" ? "en" : "bn"}
-            >
-              <HiTranslate size={18} aria-hidden="true" />
-              {t("nav.language")}
-            </button>
-            <button
-              className="icon-btn"
-              onClick={toggleTheme}
-              aria-label={resolvedTheme === "dark" ? t("nav.toLight") : t("nav.toDark")}
-              title={resolvedTheme === "dark" ? t("nav.toLight") : t("nav.toDark")}
-            >
-              {resolvedTheme === "dark" ? <HiSun size={20} /> : <HiMoon size={20} />}
-            </button>
-            {user && <NotificationBell />}
+            <div className="nav__tools">
+              <button
+                className="lang-btn"
+                onClick={() => setLang(lang === "bn" ? "en" : "bn")}
+                aria-label={t("nav.languageLabel")}
+                title={t("nav.languageLabel")}
+                lang={lang === "bn" ? "en" : "bn"}
+              >
+                <HiTranslate size={18} aria-hidden="true" />
+                {t("nav.language")}
+              </button>
+              <button
+                className="icon-btn"
+                onClick={toggleTheme}
+                aria-label={resolvedTheme === "dark" ? t("nav.toLight") : t("nav.toDark")}
+                title={resolvedTheme === "dark" ? t("nav.toLight") : t("nav.toDark")}
+              >
+                {resolvedTheme === "dark" ? <HiSun size={20} /> : <HiMoon size={20} />}
+              </button>
+              {user && <NotificationBell />}
+            </div>
             <Link to="/start" className="btn btn--outline btn--sm">
               {t("nav.start")}
             </Link>

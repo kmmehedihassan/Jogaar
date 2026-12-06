@@ -8,7 +8,8 @@ import { seedCampaigns } from "../data/seed";
 import { ApiError } from "./errors";
 
 const DB_KEY = "jogaar:db:v1";
-const LATENCY = process.env.NODE_ENV === "test" ? 0 : 200;
+// Data lives in this browser, so answers are instant (no artificial delay).
+const LATENCY = 0;
 const DAY = 24 * 60 * 60 * 1000;
 
 const delay = (ms = LATENCY) => new Promise((r) => setTimeout(r, ms));

@@ -111,10 +111,12 @@ export function ScrollManager() {
   return null;
 }
 
-/** Sets the browser tab title. Pass an already-translated title. */
-export function useDocumentTitle(title) {
+/** Sets the browser tab title (and optionally the page description). Pass translated text. */
+export function useDocumentTitle(title, description) {
   const { t } = useUi();
   useEffect(() => {
     document.title = title ? `${title} · Jogaar` : t("doc.default");
-  }, [title, t]);
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute("content", description || t("doc.description"));
+  }, [title, description, t]);
 }

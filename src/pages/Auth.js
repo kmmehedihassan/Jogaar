@@ -5,7 +5,7 @@ import { Alert, Field, useDocumentTitle } from "../components/common";
 import { useAuth } from "../context/AuthContext";
 import { useUi } from "../context/UiContext";
 import { EMAIL_RE } from "../utils/format";
-import hero from "../assets/images/story-nadia.jpg";
+import hero from "../assets/images/story-nadia.webp";
 import Logo from "../components/Logo";
 
 const PASSWORD_RE = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}$/;

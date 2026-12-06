@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useHistory, useLocation } from "react-router-dom";
-import { HiHeart, HiOutlineHeart, HiShare } from "react-icons/hi";
+import { HiHeart, HiOutlineHeart, HiShare, HiLink } from "react-icons/hi";
+import { FaFacebookF, FaWhatsapp } from "react-icons/fa";
 import { useAuth } from "../context/AuthContext";
 import { useUi } from "../context/UiContext";
 
@@ -50,19 +51,44 @@ export function SaveButton({ campaignId, variant = "icon" }) {
   );
 }
 
-/** Uses the native share sheet when available, otherwise copies the link. */
+/**
+ * On phones, opens the system share sheet. Elsewhere, shows a small menu:
+ * WhatsApp, Facebook and "copy link" (the most common ways to share in Bangladesh).
+ */
 export function ShareButton({ title }) {
   const { toast, t } = useUi();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const url = typeof window !== "undefined" ? window.location.href.split("?")[0] : "";
+  const text = t("card.shareText", { title });
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   const onClick = async () => {
-    const url = window.location.href;
-    if (navigator.share) {
+    const mobile = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (navigator.share && mobile) {
       try {
-        await navigator.share({ title, text: t("card.shareText", { title }), url });
+        await navigator.share({ title, text, url });
       } catch (_) {
-        /* user cancelled */
+        /* cancelled */
       }
       return;
     }
+    setOpen((o) => !o);
+  };
+
+  const copy = async () => {
+    setOpen(false);
     try {
       await navigator.clipboard.writeText(url);
       toast(t("toast.linkCopied"));
@@ -70,9 +96,26 @@ export function ShareButton({ title }) {
       toast(t("toast.copyFailed"), "error");
     }
   };
+
+  const enc = encodeURIComponent;
   return (
-    <button className="btn btn--outline btn--sm" onClick={onClick}>
-      <HiShare /> {t("card.share")}
-    </button>
+    <div className="share" ref={ref}>
+      <button className="btn btn--outline btn--sm" onClick={onClick} aria-haspopup="menu" aria-expanded={open}>
+        <HiShare /> {t("card.share")}
+      </button>
+      {open && (
+        <div className="share__menu" role="menu">
+          <a role="menuitem" href={`https://wa.me/?text=${enc(`${text} ${url}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+            <FaWhatsapp className="share__wa" /> WhatsApp
+          </a>
+          <a role="menuitem" href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+            <FaFacebookF className="share__fb" /> Facebook
+          </a>
+          <button role="menuitem" onClick={copy}>
+            <HiLink /> {t("card.copyLink")}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

@@ -5,7 +5,7 @@ import Faq from "../components/Faq";
 import { useDocumentTitle } from "../components/common";
 import { useUi } from "../context/UiContext";
 import { STORIES } from "../data/seed";
-import { formatTaka } from "../utils/format";
+import { formatTaka, storySrcSet } from "../utils/format";
 import { Steps, storyText } from "./Home";
 
 export function HowItWorks() {
@@ -19,6 +19,7 @@ export function HowItWorks() {
           <h1>{t("how.title")}</h1>
           <p className="muted lead">{t("how.lead")}</p>
         </header>
+        <h2 className="sr-only">{t("home.howTitle")}</h2>
         <Steps />
       </div>
 
@@ -89,7 +90,16 @@ export function Stories() {
           const s = storyText(raw, lang);
           return (
             <article id={s.id} key={s.id} className={`story ${i % 2 ? "story--flip" : ""}`}>
-              <img src={s.image} alt={s.name} loading="lazy" />
+              <img
+                src={s.image}
+                srcSet={storySrcSet(s)}
+                sizes="(max-width: 880px) 100vw, 560px"
+                alt={s.name}
+                loading="lazy"
+                decoding="async"
+                width="1200"
+                height="900"
+              />
               <div>
                 <span className="eyebrow">{s.business}</span>
                 <h2>{s.title}</h2>

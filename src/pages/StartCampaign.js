@@ -132,10 +132,43 @@ function RewardsEditor({ rewards, setRewards, errorFor, onBlur }) {
   );
 }
 
-function CampaignForm({ initial, initialRewards = [], existing, onSubmit, submitLabel, busyLabel }) {
+const readDraft = (key) => {
+  try {
+    const d = JSON.parse(window.localStorage.getItem(key) || "null");
+    return d && d.values ? d : null;
+  } catch (_) {
+    return null;
+  }
+};
+
+function CampaignForm({ initial, initialRewards = [], existing, onSubmit, submitLabel, busyLabel, draftKey }) {
+  // New campaigns are saved as a draft while you type, so nothing is lost if the tab closes.
+  const [restored] = useState(() => (draftKey ? readDraft(draftKey) : null));
+  const [showRestored, setShowRestored] = useState(Boolean(restored));
   const { t, tErr } = useUi();
-  const [values, setValues] = useState(initial);
-  const [rewards, setRewards] = useState(initialRewards);
+  const [values, setValues] = useState(restored ? { ...initial, ...restored.values } : initial);
+  const [rewards, setRewards] = useState(restored ? restored.rewards || [] : initialRewards);
+
+  useEffect(() => {
+    if (!draftKey) return undefined;
+    const timer = setTimeout(() => {
+      try {
+        const empty = Object.keys(initial).every((k) => values[k] === initial[k]) && !rewards.length;
+        if (empty) window.localStorage.removeItem(draftKey);
+        else window.localStorage.setItem(draftKey, JSON.stringify({ values, rewards, savedAt: Date.now() }));
+      } catch (_) {}
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [draftKey, values, rewards, initial]);
+
+  const discardDraft = () => {
+    try {
+      window.localStorage.removeItem(draftKey);
+    } catch (_) {}
+    setValues(initial);
+    setRewards(initialRewards);
+    setShowRestored(false);
+  };
   const [cover, setCover] = useState(null);
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
@@ -192,6 +225,14 @@ function CampaignForm({ initial, initialRewards = [], existing, onSubmit, submit
 
   return (
     <form className="card form-card" onSubmit={submit} noValidate>
+      {showRestored && (
+        <div className="alert alert--info draft-note" role="status">
+          <span>{t("form.draftRestored")}</span>
+          <button type="button" className="link-btn" onClick={discardDraft}>
+            {t("form.draftDiscard")}
+          </button>
+        </div>
+      )}
       <Field label={t("form.title")} name="title" value={values.title} onChange={onChange} onBlur={onBlur} error={errorFor("title")} maxLength={70} placeholder={t("form.titlePh")} />
       <div className="form-row">
         <Field label={t("form.category")} name="category" as="select" value={values.category} onChange={onChange} onBlur={onBlur} error={errorFor("category")}>
@@ -248,17 +289,21 @@ function CampaignForm({ initial, initialRewards = [], existing, onSubmit, submit
 }
 
 export default function StartCampaign() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { toast, t } = useUi();
   useDocumentTitle(t("nav.start"));
   const history = useHistory();
 
+  const draftKey = `jogaar:draft:${user ? user.id : "anon"}`;
   const onSubmit = async (values, rewards, cover) => {
     const campaign = await createCampaign(token, {
       ...values,
       rewards,
       image: cover || CATEGORY_IMAGES[values.category],
     });
+    try {
+      window.localStorage.removeItem(draftKey);
+    } catch (_) {}
     toast(t("toast.live"));
     history.push(`/campaigns/${campaign.id}`);
   };
@@ -270,7 +315,13 @@ export default function StartCampaign() {
         <h1>{t("start.title")}</h1>
         <p className="muted">{t("start.lead")}</p>
       </header>
-      <CampaignForm initial={EMPTY} onSubmit={onSubmit} submitLabel={t("form.publish")} busyLabel={t("form.publishing")} />
+      <CampaignForm
+        initial={EMPTY}
+        draftKey={draftKey}
+        onSubmit={onSubmit}
+        submitLabel={t("form.publish")}
+        busyLabel={t("form.publishing")}
+      />
     </div>
   );
 }

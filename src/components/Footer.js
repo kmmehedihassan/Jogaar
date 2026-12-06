@@ -27,7 +27,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h4>{t("footer.explore")}</h4>
+          <h2 className="footer__title">{t("footer.explore")}</h2>
           <ul>
             <li><Link to="/discover">{t("footer.discover")}</Link></li>
             <li><Link to="/stories">{t("footer.stories")}</Link></li>
@@ -36,7 +36,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h4>{t("footer.help")}</h4>
+          <h2 className="footer__title">{t("footer.help")}</h2>
           <ul>
             <li><Link to="/how-it-works">{t("nav.how")}</Link></li>
             <li><Link to="/how-it-works#faq">{t("footer.faq")}</Link></li>
@@ -45,7 +45,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h4>{t("footer.contact")}</h4>
+          <h2 className="footer__title">{t("footer.contact")}</h2>
           <ul>
             <li><a href="mailto:hello@jogaar.example">hello@jogaar.example</a></li>
             <li>{t("footer.address")}</li>

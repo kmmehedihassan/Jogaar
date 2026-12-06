@@ -22,7 +22,7 @@ function renderAt(path) {
 }
 
 async function signUp(name = "Rahim Uddin", email = "rahim@example.com") {
-  userEvent.type(screen.getByLabelText("Full name"), name);
+  userEvent.type(await screen.findByLabelText("Full name"), name);
   userEvent.type(screen.getByLabelText("Email"), email);
   userEvent.type(screen.getByLabelText("Password"), "Secret123");
   userEvent.type(screen.getByLabelText("Confirm password"), "Secret123");
@@ -45,7 +45,7 @@ test("home page shows featured campaigns and stories", async () => {
 
 test("register validates input", async () => {
   renderAt("/register");
-  userEvent.type(screen.getByLabelText("Email"), "not-an-email");
+  userEvent.type(await screen.findByLabelText("Email"), "not-an-email");
   userEvent.type(screen.getByLabelText("Password"), "short");
   userEvent.type(screen.getByLabelText("Confirm password"), "different");
   userEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -140,9 +140,9 @@ test("a signed-in user can start a campaign", async () => {
   expect(await screen.findByRole("heading", { name: "Rahim's Tea Corner" })).toBeInTheDocument();
 });
 
-test("unknown routes show the 404 page", () => {
+test("unknown routes show the 404 page", async () => {
   renderAt("/nope");
-  expect(screen.getByRole("heading", { name: "We couldn't find that page" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "We couldn't find that page" })).toBeInTheDocument();
 });
 
 test("unknown campaign shows 404", async () => {
@@ -377,4 +377,49 @@ test("a successful payment return thanks the backer", async () => {
     await screen.findByText("Thank you! Your payment was received and your contribution is now counted.")
   ).toBeInTheDocument();
   expect(screen.getByText("Payment received. Thank you for your support!")).toBeInTheDocument();
+});
+
+test("searching from the home page opens matching campaigns", async () => {
+  renderAt("/");
+  await screen.findByText("Mishu's Pottery Studio");
+  userEvent.type(screen.getAllByRole("searchbox", { name: "Search campaigns" })[0], "Sylhet{enter}");
+  expect(await screen.findByRole("heading", { name: "Back a local business" })).toBeInTheDocument();
+  expect(await screen.findByText("Retro Cafe")).toBeInTheDocument();
+  expect(screen.queryByText("Mishu's Pottery Studio")).not.toBeInTheDocument();
+});
+
+test("campaigns about to end are labelled", async () => {
+  renderAt("/discover");
+  // Mishu's studio ends in 6 days and isn't fully funded yet.
+  const card = (await screen.findByText("Mishu's Pottery Studio")).closest(".campaign-card");
+  expect(card).toHaveTextContent("Ending soon");
+});
+
+test("campaign pages suggest similar campaigns and offer WhatsApp sharing", async () => {
+  renderAt("/campaigns/mishu-pottery");
+  const related = await screen.findByRole("region", { name: "More campaigns you might like" });
+  // Same category (Crafts) comes first.
+  expect(related.querySelector(".campaign-card__title")).toHaveTextContent("Tangail Handloom Collective");
+
+  fireEvent.click(screen.getByRole("button", { name: "Share" }));
+  const wa = await screen.findByRole("menuitem", { name: /WhatsApp/ });
+  expect(wa.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\?text=/);
+});
+
+test("an unfinished campaign draft is restored", async () => {
+  renderAt("/register");
+  await signUp();
+  await screen.findByRole("heading", { name: "Hi, Rahim" });
+  userEvent.click(screen.getAllByRole("link", { name: "Start a campaign" })[0]);
+  userEvent.type(await screen.findByLabelText("Campaign title"), "Half-written idea");
+  await waitFor(() => expect(Object.keys(window.localStorage).some((k) => k.startsWith("jogaar:draft:"))).toBe(true));
+
+  userEvent.click(screen.getAllByRole("link", { name: "Discover" })[0]);
+  await screen.findByRole("heading", { name: "Back a local business" });
+  userEvent.click(screen.getAllByRole("link", { name: "Start a campaign" })[0]);
+  expect(await screen.findByText("We restored the draft you were writing.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Campaign title")).toHaveValue("Half-written idea");
+
+  userEvent.click(screen.getByRole("button", { name: "Start over" }));
+  expect(screen.getByLabelText("Campaign title")).toHaveValue("");
 });

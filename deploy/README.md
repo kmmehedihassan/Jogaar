@@ -8,27 +8,24 @@ There are two free ways to put Jogaar online. You can use both.
 | Where data lives | In each visitor's own browser | On your server, shared by everyone |
 | Real payments | No (demo checkout) | Yes, with SSLCommerz |
 | Sign-ups needed | None | Oracle Cloud account (needs a card for identity verification; Always Free resources aren't charged) |
-| Setup time | 1 minute | About 30 minutes |
+| Setup time | Automatic | About 30 minutes |
 | Address | `https://kmmehedihassan.github.io/Jogaar/` | `https://<your-server-ip>.sslip.io` (free) or your own domain |
 
 > Free plans change often. These steps match the providers' plans as of December 2026, so check their pricing pages before relying on them.
 
 ---
 
-## A. GitHub Pages (website only, 1 minute)
+## A. GitHub Pages (website only)
 
-The workflow `.github/workflows/pages.yml` builds and publishes the site every time `master` changes.
+The workflow `.github/workflows/pages.yml` builds the site on every push to `master` and publishes it to the `gh-pages` branch. GitHub serves it at **https://kmmehedihassan.github.io/Jogaar/**.
 
-1. On GitHub, open the repository's **Settings → Pages**.
-2. Under **Build and deployment → Source**, choose **GitHub Actions**.
-3. Open the **Actions** tab, select **Deploy to GitHub Pages**, and click **Run workflow** (or just push to `master`).
-
-After about two minutes the site is live at **https://kmmehedihassan.github.io/Jogaar/**.
+If the site ever doesn't appear, check **Settings → Pages**: the source should be **Deploy from a branch**, branch **`gh-pages`**, folder **`/ (root)`**.
 
 Good to know:
 
 - Everything works, but accounts, campaigns and contributions are saved **only in the visitor's browser**. It's a great demo or portfolio link, not a shared platform.
 - The first account created in a browser becomes that browser's admin.
+- Each page gets its own title, description and link preview, and there's a sitemap for search engines (`scripts/build-pages.js`).
 
 ---
 

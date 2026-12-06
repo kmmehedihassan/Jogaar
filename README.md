@@ -1,27 +1,83 @@
+<div align="center">
+
+<img src="public/icon-192.png" width="72" height="72" alt="Jogaar logo" />
+
 # Jogaar
 
-Jogaar is a crowdfunding platform for small businesses and aspiring entrepreneurs in Bangladesh.
+**Crowdfunding for small businesses and aspiring entrepreneurs in Bangladesh.**
+
+Back a local business in a few taps, or raise money for your own: with rewards, updates, comments, Bangla and English, dark mode, and real payments through SSLCommerz (bKash, Nagad, Rocket and cards).
+
+[**Live demo →**](https://kmmehedihassan.github.io/Jogaar/) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [Run it locally](#getting-started) &nbsp;·&nbsp; [Host it for free](deploy/README.md)
+
+[![CI](https://github.com/kmmehedihassan/Jogaar/actions/workflows/ci.yml/badge.svg)](https://github.com/kmmehedihassan/Jogaar/actions/workflows/ci.yml)
+[![Deploy](https://github.com/kmmehedihassan/Jogaar/actions/workflows/pages.yml/badge.svg)](https://github.com/kmmehedihassan/Jogaar/actions/workflows/pages.yml)
+
+<img src="docs/screenshots/home.webp" alt="Jogaar home page: hero with search, funding totals and featured campaigns" width="100%" />
+
+</div>
+
+> **About the live demo:** it runs entirely in your browser, so nothing is sent to a server. Accounts, campaigns and contributions are saved in *your* browser only, and payments use a demo checkout. The first account you create becomes that browser's admin, so you can try every feature. For a shared platform with real payments, run the [full app](#option-2--full-app-with-the-server).
+
+---
 
 ## Features
 
-- **Discover**: search campaigns, filter by category, sort them, and show or hide ended campaigns.
-- **Campaign pages**: story, updates, comments and backers tabs, funding progress and days left.
-- **Reward tiers**: owners offer up to 5 rewards with a minimum amount and an optional quantity limit; backers pick one when they contribute.
-- **Back a campaign**: preset or custom amount, a message, and an anonymous option. Real payments go through **SSLCommerz** (bKash, Nagad, Rocket, cards and internet banking) when the server is configured for it; otherwise a demo checkout is used.
-- **Comments**: signed-in users can comment; owners get a "Creator" badge and can remove comments on their campaign.
-- **Owner tools**: start, edit and delete (if unfunded) campaigns, and post updates for backers.
-- **Accounts**: sign up, log in, change password, profile settings, saved campaigns and a dashboard.
-- **Notifications**: a bell in the navbar tells owners about new contributions and comments, backers about campaign updates, and owners when their campaign is verified or hidden.
-- **Reporting and moderation**: anyone signed in can report a campaign or comment. Admins get an admin page to review reports, remove comments, hide campaigns and mark campaigns as verified (shown with a blue badge).
-- **Bangla and English**: switch language from the navbar; numbers and dates use Bangla digits.
-- **Dark mode**, notifications, loading placeholders, and a responsive layout for phone, tablet and desktop.
+### For backers
 
-## Hosting for free
+| | |
+| --- | --- |
+| **Find businesses to support.** Search from the home page or press <kbd>/</kbd> on Discover. Filter by category, sort by backers, funding or deadline. Cards show progress, days left, and labels for **Ending soon**, **New**, **Funded** and **Verified**. | <img src="docs/screenshots/discover.webp" alt="Discover page with search, category filters and campaign cards" /> |
+| **Back a campaign with a reward.** Pick a reward tier (the amount adjusts to its minimum), add a message, or give anonymously. Limited rewards show how many are left. | <img src="docs/screenshots/campaign.webp" alt="Campaign page with funding progress and reward tiers" /> |
+| **Join the conversation and share.** Comment on campaigns (owners get a *Creator* badge), share on WhatsApp or Facebook or copy the link, save campaigns with ♥, and report anything suspicious. | <img src="docs/screenshots/comments-share.webp" alt="Comments, share menu and contribution confirmation" /> |
+| **Discover more.** Every campaign suggests similar ones, starting with the same category. | <img src="docs/screenshots/related.webp" alt="More campaigns you might like" /> |
 
-- **Website only:** GitHub Pages publishes it automatically to https://kmmehedihassan.github.io/Jogaar/ once Pages is switched on (Settings → Pages → Source: GitHub Actions).
-- **Full app (server, database, payments):** Oracle Cloud Always Free plus the one-command setup in [`deploy/`](deploy/README.md), with free HTTPS.
+### For entrepreneurs
 
-The step-by-step guide is in [deploy/README.md](deploy/README.md).
+| | |
+| --- | --- |
+| **Start a campaign in minutes.** Goal, deadline, story, cover photo and up to 5 reward tiers. Your draft is saved as you type, so closing the tab loses nothing. | <img src="docs/screenshots/start.webp" alt="Start a campaign form with rewards editor" /> |
+| **Your dashboard.** Totals, your campaigns, your contributions, saved campaigns and profile settings. A notification bell tells you about new backers and comments. | <img src="docs/screenshots/dashboard.webp" alt="Dashboard overview" /> |
+
+### For admins
+
+| | |
+| --- | --- |
+| **Moderation.** Review reports, then remove comments or hide campaigns. Verify trustworthy campaigns (blue badge). Owners are notified either way. | <img src="docs/screenshots/admin.webp" alt="Admin page with reports and platform stats" /> |
+| **Reporting.** Anyone signed in can report a campaign or comment with a reason. | <img src="docs/screenshots/report.webp" alt="Report dialog" /> |
+
+### Real payments (SSLCommerz)
+
+When the server has SSLCommerz credentials, backers pay on SSLCommerz's secure page with bKash, Nagad, Rocket, cards or internet banking. The server **confirms every payment directly with SSLCommerz** before recording it. Here is a real run through the SSLCommerz sandbox:
+
+| 1. Choose amount and reward | 2. Pay on SSLCommerz | 3. Back on Jogaar, confirmed |
+| --- | --- | --- |
+| <img src="docs/screenshots/payment-1-checkout.webp" alt="Continue to payment" /> | <img src="docs/screenshots/payment-2-sslcommerz.webp" alt="SSLCommerz payment page" /> | <img src="docs/screenshots/payment-3-confirmed.webp" alt="Payment confirmed" /> |
+
+### বাংলা, dark mode and phones
+
+The whole interface switches to **Bangla** in one tap, with Bangla digits and dates. Dark mode follows your device or the toggle. Every page is designed for phones first.
+
+<img src="docs/screenshots/bangla-dark.webp" alt="Campaign page in Bangla and dark mode" width="100%" />
+
+<img src="docs/screenshots/mobile.webp" alt="Jogaar on a phone: home, campaign and menu" width="100%" />
+
+---
+
+## Quality
+
+| | |
+| --- | --- |
+| **Lighthouse** (mobile · desktop) | Home **99 · 99** performance; **100** accessibility, best practices and SEO on every page tested |
+| **Accessibility** | **0 issues** from axe-core (WCAG 2.1 AA) across 32 page states in light and dark mode. Keyboard navigation, a skip link, focus management and screen-reader labels throughout |
+| **Tests** | 24 website tests (React Testing Library) and 19 API tests (`node:test`), run by GitHub Actions on every pull request |
+| **Performance** | Pages load on demand (code splitting), responsive WebP images, each page's code and photo are preloaded, and nothing jumps while loading |
+| **SEO and sharing** | Each page has its own title, description and link-preview image, plus a sitemap |
+| **Security** | scrypt passwords, hashed session tokens, rate-limited logins, validation of everything on the server, and payments verified server-to-server |
+
+Built with **React 18**, **React Router**, **Node.js + Express**, **SQLite** (better-sqlite3), and **SSLCommerz**. No UI framework: a small hand-written design system in `src/styles/global.css`.
+
+---
 
 ## Getting started
 
@@ -35,30 +91,33 @@ npm install
 npm start
 ```
 
-Opens http://localhost:3000. All data is kept in your browser's `localStorage`, so each visitor sees only their own accounts and contributions. Good for demos.
+Opens http://localhost:3000. All data is kept in your browser, exactly like the live demo.
 
 ### Option 2 — full app with the server
 
-The server (`server/`) is Node.js + Express with a SQLite database. It stores accounts, campaigns, rewards, contributions, comments and saved campaigns, and serves the website.
+The server (`server/`) stores accounts, campaigns, rewards, contributions, comments, notifications and reports in SQLite, and serves the website.
 
 ```bash
-npm run build:server   # build the website to talk to the server
-npm run server         # http://localhost:4000
+npm run build:server
 ```
 
-The database is created at `server/data/jogaar.db` with the sample campaigns on first run. Settings:
+```bash
+npm run server
+```
 
-| Variable    | Default                 | Purpose                        |
-| ----------- | ----------------------- | ------------------------------ |
-| `PORT`      | `4000`                  | Port the server listens on     |
-| `JOGAAR_DB` | `server/data/jogaar.db` | Path to the SQLite file        |
-| `ADMIN_EMAILS` | _(none)_             | Comma-separated emails of admin accounts, e.g. `you@example.com` |
+Then open http://localhost:4000. The database is created at `server/data/jogaar.db`, with the sample campaigns, on first run.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `4000` | Port the server listens on |
+| `JOGAAR_DB` | `server/data/jogaar.db` | Path to the SQLite file |
+| `ADMIN_EMAILS` | _(none)_ | Comma-separated emails of admin accounts |
 | `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | _(none)_ | Turn on real payments (see below) |
-| `SSLCOMMERZ_LIVE` | `false`           | `true` uses the live gateway; anything else uses the sandbox |
-| `PUBLIC_URL` | `http://localhost:PORT` | This server's public address; SSLCommerz sends callbacks here |
-| `SITE_URL`  | `PUBLIC_URL`            | The website's address, where backers return after paying |
+| `SSLCOMMERZ_LIVE` | `false` | `true` uses the live gateway; otherwise the sandbox |
+| `PUBLIC_URL` | `http://localhost:PORT` | The server's public address; SSLCommerz sends callbacks here |
+| `SITE_URL` | `PUBLIC_URL` | The website's address, where backers return after paying |
 
-Admins see an **Admin** link in their account menu. In the browser-only mode (Option 1), the first account created in a browser is the admin, so you can try the admin tools without a server.
+**While developing**, run `npm run server` in one terminal and `npm start` in another, with `REACT_APP_API_URL=/api` in `.env.local`. The dev server forwards `/api` to port 4000.
 
 ### Option 3 — Docker
 
@@ -70,82 +129,64 @@ docker build -t jogaar .
 docker run -p 4000:4000 -v jogaar-data:/app/server/data -e ADMIN_EMAILS=you@example.com jogaar
 ```
 
-The `jogaar-data` volume keeps the database between restarts.
-
-**While developing**, run the server and the React dev server side by side:
-
-```bash
-npm run server
-```
-
-and in a second terminal, with `REACT_APP_API_URL=/api` in `.env.local`:
-
-```bash
-npm start
-```
-
-The dev server forwards `/api` requests to port 4000.
-
 ### Tests
 
 ```bash
-npm test             # website tests
-npm run test:server  # API tests
+npm test
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs both test suites and a production build on every pull request and on every push to `master`.
+```bash
+npm run test:server
+```
+
+---
 
 ## Payments (SSLCommerz)
 
-Without SSLCommerz settings the server uses the demo checkout, and nothing is charged. With them, "Back this campaign" sends the backer to SSLCommerz's hosted payment page. Jogaar never sees card numbers or wallet PINs.
+Without SSLCommerz settings the server uses the demo checkout, and nothing is charged. With them:
 
 1. The server creates a pending payment and asks SSLCommerz for a payment page.
-2. The backer pays with bKash, Nagad, Rocket, a card or internet banking.
-3. SSLCommerz sends the backer back to `/api/payments/success` (or `fail` / `cancel`) and also notifies `/api/payments/ipn` directly.
-4. The server **asks SSLCommerz to confirm the payment** (`val_id`, transaction ID, amount and currency must all match) before recording the contribution. A contribution is only ever recorded once, even if both notices arrive.
+2. The backer pays with bKash, Nagad, Rocket, a card or internet banking. Jogaar never sees card numbers or PINs.
+3. SSLCommerz sends the backer back (`/api/payments/success`, `fail` or `cancel`) and also notifies `/api/payments/ipn` directly.
+4. The server asks SSLCommerz to **confirm** the payment: the validation ID, transaction ID, amount and currency must all match. Only then is the contribution recorded, exactly once.
 
-**Try it with the sandbox.** SSLCommerz's public test store works out of the box:
-
-```bash
-npm run build:server
-```
+**Try the sandbox.** No account needed:
 
 ```bash
 SSLCOMMERZ_STORE_ID=testbox SSLCOMMERZ_STORE_PASSWORD=qwerty npm run server
 ```
 
-On the payment page, use the test card `4111 1111 1111 1111`, any future expiry date, CVV `111`, and OTP `111111`. No real money moves.
+Use the test card `4111 1111 1111 1111`, any future expiry, CVV `111` and OTP `111111`.
 
-**Going live.** Apply for a merchant account at [sslcommerz.com](https://sslcommerz.com). You'll receive a live store ID and password. Then:
+**Going live:** get a merchant account at [sslcommerz.com](https://sslcommerz.com), then set your live store ID and password, `SSLCOMMERZ_LIVE=true`, and `PUBLIC_URL` to your `https://` address. Keep the password in your host's secret settings, never in code.
 
-- set `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` and `SSLCOMMERZ_LIVE=true`;
-- set `PUBLIC_URL` (and `SITE_URL` if the site is served elsewhere) to your public `https://` address, so SSLCommerz can reach the callbacks;
-- keep the store password secret: put it in your host's secret settings, never in the code.
+---
 
-During development with `npm start`, set `SITE_URL=http://localhost:3000` so backers return to the dev site.
+## Hosting for free
 
-## Security notes
+- **Website (live demo):** every push to `master` builds the site and publishes it to GitHub Pages at **https://kmmehedihassan.github.io/Jogaar/** (`.github/workflows/pages.yml`).
+- **Full app with server, database and payments:** a free Oracle Cloud server and a one-command setup with automatic HTTPS. See [deploy/README.md](deploy/README.md).
 
-- Passwords are hashed with scrypt and a per-user salt; session tokens are random and stored only as SHA-256 hashes, and expire after 30 days.
-- Changing a password signs out the account's other sessions. Repeated failed logins are rate-limited.
-- All input is validated on the server; uploaded cover images must be JPEG, PNG or WebP and under about 1 MB.
-- Payments are confirmed server-to-server with SSLCommerz before anything is recorded; callback data alone is never trusted.
+---
 
 ## Project structure
 
 ```
 src/
-  api/                   data layer: local.js (browser store), remote.js (server), client.js picks one
-  context/AuthContext.js session state
-  components/            Navbar, Footer, CampaignCard, form fields, FAQ…
-  pages/                 Home, Discover, CampaignDetail, StartCampaign, Auth, Dashboard, Info, NotFound
-  data/                  sample campaigns (campaigns.json, shared with the server) and stories
-  i18n/strings.js        English and Bangla text
-  styles/global.css      design system and all styles
-  assets/images/         optimised images
+  api/              data layer: local.js (browser storage), remote.js (server API); client.js picks one
+  components/       Navbar, Footer, CampaignCard, ShareButton, NotificationBell, ReportDialog, Modal…
+  context/          AuthContext (session, saved campaigns), UiContext (theme, language, toasts)
+  pages/            Home, Discover, CampaignDetail, StartCampaign, Dashboard, Admin, Auth, Info, NotFound
+  data/             sample campaigns (campaigns.json, shared with the server) and success stories
+  i18n/strings.js   English and Bangla text
+  styles/           design system and all styles
 server/
-  app.js                 REST API (/api/...)
-  db.js                  SQLite schema and sample data
-  index.js               starts the server and serves the built website
-  test/                  API tests
+  app.js            REST API under /api
+  sslcommerz.js     payment gateway client
+  db.js             SQLite schema, migrations and sample data
+  index.js          starts the server and serves the built website
+  test/             API and payment tests
+scripts/            build helpers (GitHub Pages pages, sitemap; server build)
+deploy/             free hosting kit: Docker Compose, Caddy (HTTPS), setup script, guide
+docs/screenshots/   images used in this README
 ```

@@ -1,10 +1,24 @@
-import { IMAGES } from "../data/seed";
+import { IMAGES, IMAGES_SMALL } from "../data/seed";
 
 /** Resolves a campaign's `image` (built-in key or uploaded data URL) to a src. */
 export function campaignImage(campaign) {
   if (!campaign) return IMAGES.pottery;
   return IMAGES[campaign.image] || campaign.image || IMAGES.pottery;
 }
+
+/** A srcSet for built-in covers that have a small version, so phones download less. */
+export function campaignSrcSet(campaign) {
+  const small = campaign && IMAGES_SMALL[campaign.image];
+  return small ? `${small} 600w, ${IMAGES[campaign.image]} 1200w` : undefined;
+}
+
+/** srcSet for a success story image. */
+export function storySrcSet(story) {
+  return story.imageSmall ? `${story.imageSmall} 600w, ${story.image} 1200w` : undefined;
+}
+
+/** Card-sized images: full width on phones, a third of the page on desktop. */
+export const CARD_SIZES = "(max-width: 600px) 100vw, (max-width: 880px) 50vw, 380px";
 
 /** Reads an image file and downsizes it to a JPEG data URL for local storage. */
 export function resizeImageFile(file, maxWidth = 1000, quality = 0.8) {

@@ -179,7 +179,7 @@ export default function Admin() {
               </div>
             ) : (
               <div className="empty">
-                <h3>{t("admin.noReports")}</h3>
+                <h2 className="empty__title">{t("admin.noReports")}</h2>
               </div>
             )
           ) : (
