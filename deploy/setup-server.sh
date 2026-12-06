@@ -20,15 +20,25 @@ echo "==> Opening ports 80 and 443 in the server firewall"
 # Oracle's Ubuntu images block everything except SSH with iptables.
 if command -v iptables >/dev/null 2>&1; then
   for port in 80 443; do
-    sudo iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null ||
-      sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport "$port" -j ACCEPT
+    if ! sudo iptables -C INPUT -p tcp -m state --state NEW --dport "$port" -j ACCEPT 2>/dev/null; then
+      # Insert just before Oracle's catch-all REJECT rule (or append if there is none).
+      reject_line="$(sudo iptables -L INPUT --line-numbers -n | awk '/REJECT/ {print $1; exit}')"
+      if [ -n "$reject_line" ]; then
+        sudo iptables -I INPUT "$reject_line" -p tcp -m state --state NEW --dport "$port" -j ACCEPT
+      else
+        sudo iptables -A INPUT -p tcp -m state --state NEW --dport "$port" -j ACCEPT
+      fi
+    fi
   done
+  # Keep the rules after a reboot.
   if command -v netfilter-persistent >/dev/null 2>&1; then sudo netfilter-persistent save; fi
 fi
 
 echo "==> Getting the code"
 if [ -d "$APP_DIR/.git" ]; then
-  git -C "$APP_DIR" pull --ff-only
+  # Always match GitHub's master exactly (your settings in deploy/.env are not tracked, so they stay).
+  git -C "$APP_DIR" fetch --quiet origin master
+  git -C "$APP_DIR" reset --quiet --hard origin/master
 else
   sudo apt-get install -y git >/dev/null 2>&1 || true
   git clone "$REPO_URL" "$APP_DIR"
