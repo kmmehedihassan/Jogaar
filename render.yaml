@@ -1,0 +1,29 @@
+# Render Blueprint for Jogaar's API server (free plan).
+# The website itself is on GitHub Pages; the database is on Neon (free Postgres).
+# Step-by-step: deploy/README.md → "Part 2: Render + Neon".
+services:
+  - type: web
+    name: jogaar-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: master
+    # Only the server's packages: the website is built and hosted by GitHub Pages.
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.js
+    # /api/ping doesn't touch the database, so Neon can sleep between visits.
+    healthCheckPath: /api/ping
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Where backers return after paying, and the only site allowed to call this API.
+      - key: SITE_URL
+        value: https://kmmehedihassan.github.io/Jogaar
+      # Paste these when Render asks (they're kept secret):
+      - key: DATABASE_URL # Neon connection string
+        sync: false
+      - key: ADMIN_EMAILS # e.g. you@example.com
+        sync: false

@@ -6,7 +6,31 @@ import { ApiError } from "./errors";
 
 const API_URL = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 
+// Free hosting plans (e.g. Render) put the server to sleep when it's idle; the first
+// request then takes a while. Requests slower than this tell the app to show a notice.
+const SLOW_MS = 2500;
+let slowCount = 0;
+const announceSlow = () => window.dispatchEvent(new CustomEvent("jogaar:slow", { detail: slowCount > 0 }));
+
 async function request(path, { method = "GET", token, body } = {}) {
+  let slow = false;
+  const timer = setTimeout(() => {
+    slow = true;
+    slowCount += 1;
+    announceSlow();
+  }, SLOW_MS);
+  try {
+    return await send(path, { method, token, body });
+  } finally {
+    clearTimeout(timer);
+    if (slow) {
+      slowCount -= 1;
+      announceSlow();
+    }
+  }
+}
+
+async function send(path, { method, token, body }) {
   let res;
   try {
     res = await fetch(`${API_URL}${path}`, {

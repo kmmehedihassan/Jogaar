@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { openDb } = require("../db");
+const { freshDb } = require("./helpers");
 const { createApp } = require("../app");
 const { methodFromCardType } = require("../sslcommerz");
 
@@ -28,10 +29,12 @@ function fakeGateway() {
 
 let server;
 let base;
+let db;
 const gateway = fakeGateway();
 
 test.before(async () => {
-  const app = createApp(openDb(":memory:"), {
+  db = await freshDb();
+  const app = createApp(db, {
     payments: gateway,
     publicUrl: "http://api.test",
     siteUrl: "http://site.test",
@@ -41,7 +44,10 @@ test.before(async () => {
   });
   base = `http://127.0.0.1:${server.address().port}/api`;
 });
-test.after(() => server.close());
+test.after(async () => {
+  server.close();
+  await db.close();
+});
 
 async function call(path, { method = "GET", token, body, form } = {}) {
   const res = await fetch(base + path, {
@@ -216,7 +222,7 @@ test("a reward that sells out while someone pays is dropped, not overbooked", as
 });
 
 test("gateway outages return a clear error", async () => {
-  const broken = createApp(openDb(":memory:"), {
+  const broken = createApp(await openDb({ file: ":memory:" }), {
     payments: {
       name: "sslcommerz",
       sandbox: true,
@@ -251,4 +257,20 @@ test("card types map to payment methods", () => {
   assert.equal(methodFromCardType("VISA-Dutch Bangla"), "Card");
   assert.equal(methodFromCardType("MASTER-Brac bankd"), "Card");
   assert.equal(methodFromCardType("something-new"), "SSLCommerz");
+});
+
+test("simultaneous confirmations of one payment record it exactly once", async () => {
+  const u = await newUser();
+  const before = (await call("/campaigns/retro-cafe")).data.campaign.raised;
+  const { data } = await call("/campaigns/retro-cafe/checkout", { method: "POST", token: u.token, body: { amount: 900 } });
+  gateway.validations.set("VAL-RACE", validFor(data.tranId, 900));
+  const results = await Promise.all(
+    Array.from({ length: 10 }, (_, i) =>
+      call(i % 2 ? "/payments/ipn" : "/payments/success", { method: "POST", form: { tran_id: data.tranId, val_id: "VAL-RACE" } })
+    )
+  );
+  assert.ok(results.every((r) => r.status === 200 || r.status === 303));
+  const after = (await call("/campaigns/retro-cafe")).data;
+  assert.equal(after.campaign.raised, before + 900, "counted once");
+  assert.equal(after.pledges.filter((p) => p.amount === 900).length, 1);
 });

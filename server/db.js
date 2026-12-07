@@ -1,17 +1,21 @@
 "use strict";
 /**
- * SQLite storage for the Jogaar server.
- * The database file defaults to server/data/jogaar.db (set JOGAAR_DB to change it,
- * or ":memory:" for a throwaway database).
+ * Jogaar's tables, upgrades and sample data, for SQLite and PostgreSQL alike.
+ *
+ *   const db = await openDb();                       // DATABASE_URL → Postgres, else SQLite
+ *   const db = await openDb({ file: ":memory:" });   // throwaway SQLite (tests)
  */
 const fs = require("fs");
 const path = require("path");
-const Database = require("better-sqlite3");
+const { connect } = require("./database");
 
 const DAY = 24 * 60 * 60 * 1000;
 const SEED_FILE = path.join(__dirname, "..", "src", "data", "campaigns.json");
 
-const SCHEMA = `
+/** Timestamps and money need 64-bit integers: INTEGER in SQLite, BIGINT in PostgreSQL. */
+function schema(dialect) {
+  const BIG = dialect === "postgres" ? "BIGINT" : "INTEGER";
+  return `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
@@ -21,13 +25,13 @@ CREATE TABLE IF NOT EXISTS users (
   bio TEXT NOT NULL DEFAULT '',
   salt TEXT NOT NULL,
   password_hash TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at ${BIG} NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL
+  created_at ${BIG} NOT NULL,
+  expires_at ${BIG} NOT NULL
 );
 CREATE TABLE IF NOT EXISTS campaigns (
   id TEXT PRIMARY KEY,
@@ -39,31 +43,33 @@ CREATE TABLE IF NOT EXISTS campaigns (
   image TEXT NOT NULL,
   summary TEXT NOT NULL,
   story TEXT NOT NULL,
-  goal INTEGER NOT NULL,
-  raised INTEGER NOT NULL DEFAULT 0,
+  goal ${BIG} NOT NULL,
+  raised ${BIG} NOT NULL DEFAULT 0,
   backers INTEGER NOT NULL DEFAULT 0,
   rewards TEXT NOT NULL DEFAULT '[]',
-  created_at INTEGER NOT NULL,
-  ends_at INTEGER NOT NULL
+  verified INTEGER NOT NULL DEFAULT 0,
+  hidden INTEGER NOT NULL DEFAULT 0,
+  created_at ${BIG} NOT NULL,
+  ends_at ${BIG} NOT NULL
 );
 CREATE TABLE IF NOT EXISTS updates (
   id TEXT PRIMARY KEY,
   campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   body TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at ${BIG} NOT NULL
 );
 CREATE TABLE IF NOT EXISTS pledges (
   id TEXT PRIMARY KEY,
   campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   user_name TEXT NOT NULL,
-  amount INTEGER NOT NULL,
+  amount ${BIG} NOT NULL,
   message TEXT NOT NULL DEFAULT '',
   method TEXT NOT NULL,
   reward_id TEXT,
   reward_title TEXT,
-  created_at INTEGER NOT NULL
+  created_at ${BIG} NOT NULL
 );
 CREATE TABLE IF NOT EXISTS comments (
   id TEXT PRIMARY KEY,
@@ -72,12 +78,12 @@ CREATE TABLE IF NOT EXISTS comments (
   user_name TEXT NOT NULL,
   is_owner INTEGER NOT NULL DEFAULT 0,
   body TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at ${BIG} NOT NULL
 );
 CREATE TABLE IF NOT EXISTS saved (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
-  created_at INTEGER NOT NULL,
+  created_at ${BIG} NOT NULL,
   PRIMARY KEY (user_id, campaign_id)
 );
 CREATE TABLE IF NOT EXISTS reports (
@@ -88,8 +94,8 @@ CREATE TABLE IF NOT EXISTS reports (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   reason TEXT NOT NULL,
   details TEXT NOT NULL DEFAULT '',
-  created_at INTEGER NOT NULL,
-  resolved_at INTEGER
+  created_at ${BIG} NOT NULL,
+  resolved_at ${BIG}
 );
 CREATE TABLE IF NOT EXISTS notifications (
   id TEXT PRIMARY KEY,
@@ -98,15 +104,15 @@ CREATE TABLE IF NOT EXISTS notifications (
   campaign_id TEXT,
   campaign_title TEXT NOT NULL DEFAULT '',
   actor_name TEXT NOT NULL DEFAULT '',
-  amount INTEGER,
-  created_at INTEGER NOT NULL,
-  read_at INTEGER
+  amount ${BIG},
+  created_at ${BIG} NOT NULL,
+  read_at ${BIG}
 );
 CREATE TABLE IF NOT EXISTS payments (
   tran_id TEXT PRIMARY KEY,
   campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  amount INTEGER NOT NULL,
+  amount ${BIG} NOT NULL,
   reward_id TEXT,
   message TEXT NOT NULL DEFAULT '',
   anonymous INTEGER NOT NULL DEFAULT 0,
@@ -114,8 +120,8 @@ CREATE TABLE IF NOT EXISTS payments (
   val_id TEXT,
   method TEXT,
   pledge_id TEXT,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  created_at ${BIG} NOT NULL,
+  updated_at ${BIG} NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at);
@@ -124,62 +130,81 @@ CREATE INDEX IF NOT EXISTS idx_pledges_campaign ON pledges(campaign_id);
 CREATE INDEX IF NOT EXISTS idx_pledges_user ON pledges(user_id);
 CREATE INDEX IF NOT EXISTS idx_comments_campaign ON comments(campaign_id);
 CREATE INDEX IF NOT EXISTS idx_updates_campaign ON updates(campaign_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 `;
-
-function seed(db, now = Date.now()) {
-  const raw = JSON.parse(fs.readFileSync(SEED_FILE, "utf8"));
-  const insertCampaign = db.prepare(`INSERT INTO campaigns
-    (id, owner_id, owner_name, title, category, location, image, summary, story, goal, raised, backers, rewards, created_at, ends_at)
-    VALUES (@id, NULL, @ownerName, @title, @category, @location, @image, @summary, @story, @goal, @raised, @backers, @rewards, @createdAt, @endsAt)`);
-  const insertUpdate = db.prepare(
-    "INSERT INTO updates (id, campaign_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)"
-  );
-  const insertComment = db.prepare(
-    "INSERT INTO comments (id, campaign_id, user_id, user_name, is_owner, body, created_at) VALUES (?, ?, NULL, ?, ?, ?, ?)"
-  );
-  db.transaction(() => {
-    for (const c of raw) {
-      insertCampaign.run({
-        ...c,
-        story: JSON.stringify(c.story),
-        rewards: JSON.stringify(c.rewards || []),
-        createdAt: now - c.createdDaysAgo * DAY,
-        endsAt: now + c.endsInDays * DAY,
-      });
-      for (const u of c.updates || []) {
-        insertUpdate.run(`${c.id}-${u.id}`, c.id, u.title, u.body, now - u.daysAgo * DAY);
-      }
-      for (const m of c.comments || []) {
-        insertComment.run(`${c.id}-${m.id}`, c.id, m.userName, m.isOwner ? 1 : 0, m.body, now - m.daysAgo * DAY);
-      }
-    }
-  })();
 }
 
-/** Adds columns introduced after a database was first created. */
-function migrate(db) {
-  const has = (table, col) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col);
-  if (!has("campaigns", "verified")) {
-    db.exec("ALTER TABLE campaigns ADD COLUMN verified INTEGER NOT NULL DEFAULT 0");
+/** Brings SQLite files created by older versions up to date (PostgreSQL databases start current). */
+async function migrate(db) {
+  if (db.dialect !== "sqlite") return;
+  const cols = db.raw.prepare("PRAGMA table_info(campaigns)").all().map((c) => c.name);
+  if (!cols.includes("verified")) {
+    db.raw.exec("ALTER TABLE campaigns ADD COLUMN verified INTEGER NOT NULL DEFAULT 0");
     // Sample campaigns (no owner account) count as verified.
-    db.exec("UPDATE campaigns SET verified = 1 WHERE owner_id IS NULL");
+    db.raw.exec("UPDATE campaigns SET verified = 1 WHERE owner_id IS NULL");
   }
-  if (!has("campaigns", "hidden")) db.exec("ALTER TABLE campaigns ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
+  if (!cols.includes("hidden")) db.raw.exec("ALTER TABLE campaigns ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
 }
 
-function openDb(file = process.env.JOGAAR_DB || path.join(__dirname, "data", "jogaar.db")) {
-  if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new Database(file);
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
-  db.exec(SCHEMA);
-  migrate(db);
-  // Add the sample campaigns once, the first time the database is created.
-  if (!db.prepare("SELECT 1 FROM meta WHERE key = 'seeded'").get()) {
-    seed(db);
-    db.prepare("UPDATE campaigns SET verified = 1").run();
-    db.prepare("INSERT INTO meta (key, value) VALUES ('seeded', ?)").run(String(Date.now()));
+async function seed(t, now = Date.now()) {
+  const raw = JSON.parse(fs.readFileSync(SEED_FILE, "utf8"));
+  for (const c of raw) {
+    await t.run(
+      `INSERT INTO campaigns
+        (id, owner_id, owner_name, title, category, location, image, summary, story, goal, raised, backers, rewards, verified, created_at, ends_at)
+        VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      [
+        c.id,
+        c.ownerName,
+        c.title,
+        c.category,
+        c.location,
+        c.image,
+        c.summary,
+        JSON.stringify(c.story),
+        c.goal,
+        c.raised,
+        c.backers,
+        JSON.stringify(c.rewards || []),
+        now - c.createdDaysAgo * DAY,
+        now + c.endsInDays * DAY,
+      ]
+    );
+    for (const u of c.updates || []) {
+      await t.run("INSERT INTO updates (id, campaign_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)", [
+        `${c.id}-${u.id}`,
+        c.id,
+        u.title,
+        u.body,
+        now - u.daysAgo * DAY,
+      ]);
+    }
+    for (const m of c.comments || []) {
+      await t.run(
+        "INSERT INTO comments (id, campaign_id, user_id, user_name, is_owner, body, created_at) VALUES (?, ?, NULL, ?, ?, ?, ?)",
+        [`${c.id}-${m.id}`, c.id, m.userName, m.isOwner ? 1 : 0, m.body, now - m.daysAgo * DAY]
+      );
+    }
   }
+}
+
+/** Opens the database, creates or upgrades the tables, and adds the sample campaigns once. */
+async function openDb(options = {}) {
+  const db = connect(options);
+  await db.exec(schema(db.dialect));
+  await migrate(db);
+  await db.tx(async (t) => {
+    const seeded = await t.get(`SELECT value FROM meta WHERE key = 'seeded'${t.lock}`);
+    if (seeded) return;
+    // Another server starting at the same moment may be seeding too: only one wins.
+    const claimed = await t.run(
+      db.dialect === "postgres"
+        ? "INSERT INTO meta (key, value) VALUES ('seeded', ?) ON CONFLICT (key) DO NOTHING"
+        : "INSERT OR IGNORE INTO meta (key, value) VALUES ('seeded', ?)",
+      [String(Date.now())]
+    );
+    if (claimed.changes) await seed(t);
+  });
   return db;
 }
 

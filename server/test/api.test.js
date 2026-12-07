@@ -2,22 +2,27 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-process.env.JOGAAR_DB = ":memory:";
 const { openDb } = require("../db");
+const { freshDb } = require("./helpers");
 const { createApp } = require("../app");
 
 let server;
 let base;
+let db;
 
 test.before(async () => {
-  const app = createApp(openDb(":memory:"), { adminEmails: ["admin@example.com"] });
+  db = await freshDb();
+  const app = createApp(db, { adminEmails: ["admin@example.com"] });
   await new Promise((resolve) => {
     server = app.listen(0, resolve);
   });
   base = `http://127.0.0.1:${server.address().port}/api`;
 });
 
-test.after(() => server.close());
+test.after(async () => {
+  server.close();
+  await db.close();
+});
 
 async function call(path, { method = "GET", token, body } = {}) {
   const res = await fetch(base + path, {
@@ -369,4 +374,58 @@ test("admins can delete any comment", async () => {
   const u = await newUser();
   const { data: comment } = await call("/campaigns/retro-cafe/comments", { method: "POST", token: u.token, body: { body: "Hello there" } });
   assert.equal((await call(`/comments/${comment.id}`, { method: "DELETE", token: admin.token })).status, 204);
+});
+
+test("a limited reward can't be oversold by simultaneous pledges", async () => {
+  const owner = await newUser("Owner Person");
+  const { data: c } = await call("/campaigns", {
+    method: "POST",
+    token: owner.token,
+    body: { ...campaignBody, rewards: [{ title: "Only two of these", amount: 500, limit: 2 }] },
+  });
+  const rewardId = c.rewards[0].id;
+  const backers = [];
+  for (let i = 0; i < 6; i++) backers.push(await newUser(`Backer ${i}`));
+  const results = await Promise.all(
+    backers.map((b) =>
+      call(`/campaigns/${c.id}/pledges`, { method: "POST", token: b.token, body: { amount: 500, method: "bKash", rewardId } })
+    )
+  );
+  assert.equal(results.filter((r) => r.status === 201).length, 2, "exactly two succeed");
+  assert.equal(results.filter((r) => r.status === 409).length, 4, "the rest are told it sold out");
+  const after = (await call(`/campaigns/${c.id}`)).data.campaign;
+  assert.equal(after.rewards[0].claimed, 2);
+  assert.equal(after.raised, 1000);
+  assert.equal(after.backers, 2);
+});
+
+test("only the configured website may call the API from a browser (CORS)", async () => {
+  const { openDb } = require("../db");
+  const app = createApp(await openDb({ file: ":memory:" }), { corsOrigins: ["https://site.example"] });
+  const srv = await new Promise((resolve) => {
+    const s = app.listen(0, () => resolve(s));
+  });
+  const url = `http://127.0.0.1:${srv.address().port}/api`;
+  const preflight = await fetch(`${url}/auth/me`, {
+    method: "OPTIONS",
+    headers: { Origin: "https://site.example", "Access-Control-Request-Headers": "authorization" },
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"), "https://site.example");
+  assert.match(preflight.headers.get("access-control-allow-headers"), /Authorization/);
+
+  const allowed = await fetch(`${url}/campaigns`, { headers: { Origin: "https://site.example" } });
+  assert.equal(allowed.headers.get("access-control-allow-origin"), "https://site.example");
+  const other = await fetch(`${url}/campaigns`, { headers: { Origin: "https://evil.example" } });
+  assert.equal(other.status, 200);
+  assert.equal(other.headers.get("access-control-allow-origin"), null, "other sites get no access");
+  srv.close();
+});
+
+test("health checks: /ping without the database, /health with it", async () => {
+  assert.deepEqual((await call("/ping")).data, { ok: true });
+  const health = await call("/health");
+  assert.equal(health.status, 200);
+  assert.equal(health.data.ok, true);
+  assert.ok(["sqlite", "postgres"].includes(health.data.database));
 });

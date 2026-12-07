@@ -3,6 +3,7 @@ import { Route, Switch, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ErrorBoundary from "./components/ErrorBoundary";
+import ServerWaking from "./components/ServerWaking";
 import { ProtectedRoute, ScrollManager, Spinner } from "./components/common";
 import { useUi } from "./context/UiContext";
 import Home from "./pages/Home";
@@ -42,6 +43,7 @@ export default function App() {
         {t("common.skip")}
       </a>
       <ScrollManager />
+      <ServerWaking />
       {!isAuthPage && <Navbar />}
       <main className="app__main" id="main" tabIndex={-1} ref={mainRef}>
         <ErrorBoundary key={pathname}>

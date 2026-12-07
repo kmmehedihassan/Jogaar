@@ -4,7 +4,8 @@
   "private": true,
   "dependencies": {
     "better-sqlite3": "^12.11.1",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   },
   "scripts": {
     "start": "react-scripts start",
@@ -13,7 +14,7 @@
     "build:server": "node scripts/build-with-server.js",
     "server": "node server/index.js",
     "test": "react-scripts test",
-    "test:server": "node --test server/test/api.test.js server/test/payments.test.js",
+    "test:server": "node --test --test-concurrency=1 server/test/api.test.js server/test/payments.test.js",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {

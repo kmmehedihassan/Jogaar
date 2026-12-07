@@ -50,6 +50,10 @@ const CARD_SIZES = "(max-width: 600px) 100vw, (max-width: 880px) 50vw, 380px";
 const topCampaign = [...campaigns].sort((a, b) => b.backers - a.backers)[0];
 const absolute = (p) => `${SITE_URL}${p}`;
 
+// With a separate API server (e.g. on Render), start connecting to it while the page loads.
+const API_URL = process.env.REACT_APP_API_URL || "";
+const API_ORIGIN = /^https?:\/\//.test(API_URL) ? new URL(API_URL).origin : "";
+
 const DEFAULT_DESCRIPTION = "Back local entrepreneurs in Bangladesh, or raise money for your own business.";
 
 /** Public pages search engines may list; the rest are marked noindex. */
@@ -99,6 +103,7 @@ function render({ route, title, description, index, image }) {
     .replace(/(<meta property="og:image" content=")[^"]*(\/img\/og-image\.jpg")/, `$1${SITE_URL}$2`);
   const chunk = asset(CHUNKS[route.split("/")[0]]);
   const extra = [
+    API_ORIGIN ? `<link rel="preconnect" href="${API_ORIGIN}" crossorigin/>` : "",
     SITE_URL ? `<link rel="canonical" href="${url}"/><meta property="og:url" content="${url}"/>` : "",
     index ? "" : `<meta name="robots" content="noindex"/>`,
     chunk ? `<link rel="preload" as="script" href="${chunk}"/>` : "",

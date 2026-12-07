@@ -1,18 +1,17 @@
 # Deploying Jogaar online for free: end-to-end guide
 
-There are two free ways to put Jogaar online. You can do both: most people start with Part 1 (5 minutes) and add Part 2 when they want real users and payments.
+Jogaar can run online for free in three ways. Most people do **Part 1 + Part 2**: the website on GitHub Pages, and the server and database on Render + Neon. All three parts are free and need no credit card in most cases.
 
-| | **Part 1: GitHub Pages** | **Part 2: Oracle Cloud Always Free** |
-| --- | --- | --- |
-| What runs | The website only | The whole app: website, server, database |
-| Where data lives | In each visitor's own browser | On your server, shared by everyone |
-| Real payments | No (demo checkout) | Yes, with SSLCommerz |
-| You need | Your GitHub account | An Oracle Cloud account (a card for identity verification; Always Free resources are never charged) |
-| Time | ~5 minutes | ~30–45 minutes the first time |
-| Address | `https://kmmehedihassan.github.io/Jogaar/` | `https://<server-ip>.sslip.io` (free) or your own domain |
-| Cost | Free | Free |
+| | **Part 1: GitHub Pages only** | **Part 2: + Render + Neon** (recommended) | **Part 3: Oracle Cloud** (alternative) |
+| --- | --- | --- | --- |
+| What you get | The website as a demo | **The full app**: shared accounts, real data, admins, notifications, real payments | The full app, on your own server |
+| Where data lives | Each visitor's browser | Neon (hosted PostgreSQL) | A disk on your server |
+| Card needed | No | Neon: no. Render: usually not (it sometimes asks to verify) | Yes, for identity verification (not charged) |
+| Time | 5 minutes | +20 minutes, all in the browser | 30–45 minutes, with a terminal |
+| Trade-off | Not shared | The free server **sleeps after 15 minutes idle**; the first visit after that takes up to a minute (the site shows a notice) | Never sleeps; you manage a server |
+| Website address | `https://kmmehedihassan.github.io/Jogaar/` | same | `https://<server-ip>.sslip.io` or your domain |
 
-> Free plans change. These steps match GitHub's and Oracle's offers as of December 2026, so check their pages if a screen looks different.
+> Free plans change. These steps match GitHub's, Render's, Neon's and Oracle's offers as of December 2026, so check their pages if a screen looks different.
 
 ---
 
@@ -44,13 +43,13 @@ Then create an account. In this version the first account created in a browser i
 
 Nothing to do. Every push to `master` republishes the site within about 2 minutes. You can watch the run in the **Actions** tab.
 
-### What this version can and can't do
+### What this version can and can't do (until you do Part 2)
 
 - ✅ Every page and feature works: campaigns, rewards, comments, dashboard, admin, Bangla, dark mode.
 - ⚠️ Data is stored **in each visitor's browser**. Two people don't see each other's accounts or contributions, and clearing the browser resets the data.
 - ⚠️ Payments use the **demo checkout** (nothing is charged).
 
-That makes it perfect as a demo or portfolio link. For a real shared platform, continue with Part 2.
+That's perfect as a demo link. **Part 2 turns this same website into the full, shared platform.**
 
 ### Troubleshooting
 
@@ -62,9 +61,113 @@ That makes it perfect as a demo or portfolio link. For a real shared platform, c
 
 ---
 
-## Part 2: The full app on Oracle Cloud Always Free (30–45 minutes)
+## Part 2: The full app with Render + Neon (about 20 minutes, no server to manage)
 
-You'll get the real platform: one shared database, admin accounts you choose, HTTPS, and optional real payments through SSLCommerz. It runs on a small virtual server that Oracle gives away for free permanently.
+After this part, the website from Part 1 talks to a real server:
+
+```
+Visitors ──► GitHub Pages (website) ──► Render (Jogaar server, free) ──► Neon (PostgreSQL database, free)
+```
+
+### Step 1: Create the free database on Neon (5 minutes)
+
+1. Go to **https://neon.com** and click **Sign up**. Choose **Continue with GitHub** (no card needed).
+2. Create a project:
+   - **Project name:** `jogaar`
+   - **Region:** **AWS Asia Pacific (Singapore)**, the same region as the server in Step 2, so they're fast together.
+   - Keep the other defaults and click **Create project**.
+3. On the project dashboard, click **Connect** (or **Connection string**), make sure the database is `neondb`, and **copy the connection string**. It looks like:
+
+   ```
+   postgresql://neondb_owner:AbC123xyz@ep-cool-name-123456.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+   ```
+
+   This contains a password: **keep it private**. Never put it on GitHub. You'll paste it into Render only.
+
+Jogaar creates its tables and sample campaigns by itself the first time the server starts.
+
+### Step 2: Start the server on Render (10 minutes)
+
+The repository contains a **Render Blueprint** (`render.yaml`) that sets everything up.
+
+1. Go to **https://render.com** and click **Get Started**. Choose **GitHub** to sign up.
+2. In the Render dashboard, click **New +** → **Blueprint**.
+3. **Connect your GitHub account** when asked, and give Render access to the **`Jogaar`** repository (choosing "Only select repositories" is fine).
+4. Select **kmmehedihassan/Jogaar**. Render reads `render.yaml` and shows one service, **`jogaar-api`** (Free plan, Singapore).
+5. Render asks for two values:
+   - **`DATABASE_URL`**: paste the Neon connection string from Step 1.
+   - **`ADMIN_EMAILS`**: the email you'll sign up with on Jogaar, for example `you@gmail.com`. That account gets the Admin page. Separate several emails with commas.
+6. Click **Apply** (or **Deploy Blueprint**). The first deploy takes 1–3 minutes.
+7. Open the service **jogaar-api** and copy its address at the top, for example `https://jogaar-api.onrender.com`. Render may add letters if the name is taken, like `https://jogaar-api-x1y2.onrender.com`.
+8. Check it works: open **`<your Render address>/api/health`** in your browser. You should see:
+
+   ```json
+   {"ok":true,"database":"postgres"}
+   ```
+
+> **If Render asks for a card:** Render sometimes asks to verify a card as an anti-abuse check, even for free services; it isn't charged. If you'd rather not, use Part 3 (Oracle) instead, or try again later from the same account.
+
+### Step 3: Connect the website to the server (3 minutes)
+
+1. Open **https://github.com/kmmehedihassan/Jogaar/settings/variables/actions**. (Or: repository → **Settings** → **Secrets and variables** → **Actions** → **Variables** tab.)
+2. Click **New repository variable**:
+   - **Name:** `JOGAAR_API_URL`
+   - **Value:** your Render address followed by `/api`, for example `https://jogaar-api.onrender.com/api`
+   - Click **Add variable**.
+3. Rebuild the website: open the **Actions** tab → **Deploy to GitHub Pages** → **Run workflow** → **Run workflow**. Wait about 2 minutes until it shows a green tick.
+
+### Step 4: Check everything works (2 minutes)
+
+1. Open **https://kmmehedihassan.github.io/Jogaar/**. If the server was asleep, you'll see **"Starting the server…"** for up to a minute. That's normal on the free plan.
+2. **Sign up with your admin email.** Your account menu now has **Admin**.
+3. Open the site on your phone or in another browser, sign up as someone else, and back a campaign or leave a comment. Your first account gets a 🔔 notification. **Everyone now shares the same data.** 🎉
+
+### Step 5 (optional): Real payments with SSLCommerz
+
+1. In Render, open **jogaar-api** → **Environment** → **Add Environment Variable**, and add:
+
+   | Key | Value (sandbox, for testing) |
+   | --- | --- |
+   | `SSLCOMMERZ_STORE_ID` | `testbox` |
+   | `SSLCOMMERZ_STORE_PASSWORD` | `qwerty` |
+
+2. Click **Save changes**; Render redeploys automatically (about 1 minute).
+3. On the website, "Back this campaign" becomes **Continue to payment**. Test with card `4111 1111 1111 1111`, any future expiry, CVV `111`, OTP `111111`.
+4. **Going live:** when SSLCommerz approves your merchant account (apply at **https://sslcommerz.com**; it needs business or trade documents), replace the two values with your live store ID and password, and add `SSLCOMMERZ_LIVE` = `true`.
+
+Payment callbacks go to the Render address automatically. Backers return to the GitHub Pages site (`SITE_URL` in `render.yaml`).
+
+### Everyday tasks
+
+| Task | How |
+| --- | --- |
+| Update the app | Push to `master`. Render redeploys the server and GitHub Pages rebuilds the website automatically. |
+| See the server's log | Render → jogaar-api → **Logs** |
+| Change settings (admins, payments) | Render → jogaar-api → **Environment** → edit → **Save changes** |
+| Look at or back up the data | Neon → your project → **Tables** (browse), or **Backup & Restore** |
+| Stop the server sleeping (optional) | Create a free monitor at **https://uptimerobot.com** that opens `<your Render address>/api/ping` every 10 minutes. One always-on free service fits in Render's 750 free hours a month. `/api/ping` doesn't wake the database, so Neon's free hours aren't used up. |
+
+### Free-plan limits worth knowing
+
+- **Render free:** the server sleeps after 15 minutes without visitors (about a minute to wake), with 750 running hours a month. Its disk isn't kept, which is why the data lives on Neon.
+- **Neon free:** 1 GB of storage and about 100 hours of database compute a month. The database sleeps when idle and wakes in under a second. That's plenty for Jogaar at this stage.
+
+### Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| The site still behaves like the demo (data not shared) | Check the `JOGAAR_API_URL` variable (Step 3: it must end in `/api`), then re-run **Deploy to GitHub Pages**. |
+| "Can't reach the server" on the site | Open `<Render address>/api/health`. If that fails, check Render → jogaar-api → **Logs**. |
+| Render log says it can't connect to the database | Re-copy the Neon connection string into `DATABASE_URL` (Render → Environment), including `?sslmode=require`. |
+| No Admin link | Your sign-up email must match `ADMIN_EMAILS` exactly. Fix it in Render → Environment, then log out and back in. |
+| Render's deploy fails | Open the deploy's log in Render. Most often `DATABASE_URL` is missing. |
+| You renamed the repository or account | Update `SITE_URL` in Render → Environment to the new GitHub Pages address. |
+
+---
+
+## Part 3 (alternative): The full app on Oracle Cloud Always Free (30–45 minutes)
+
+Choose this instead of Part 2 if you want a server that **never sleeps** and are comfortable using a terminal. You get the whole app (website, server and database) on one small virtual server that Oracle gives away for free permanently, with HTTPS and optional real payments.
 
 ### What you need
 
@@ -211,6 +314,6 @@ bash ~/Jogaar/deploy/setup-server.sh
 | Payments return to the wrong address | `PUBLIC_URL` is set from `DOMAIN` automatically; make sure `DOMAIN` is your current address. |
 | Oracle says the instance may be reclaimed for being idle | Oracle can reclaim Always Free instances that are almost completely idle for 7 days. A site with visitors is rarely affected. Upgrading to Pay As You Go removes this (Always Free resources stay free), but only if you're comfortable having a card on a paid account. |
 
-### Why Oracle, and not Render, Railway, Koyeb or Fly.io?
+### Why not Railway, Koyeb or Fly.io?
 
-As of December 2026 their free plans either **sleep when idle and erase local files**, or are trial credits rather than a lasting free plan. Render's free web services, for example, lose their files, and so the SQLite database, whenever they restart or spin down: every account and contribution would disappear. Oracle's Always Free server keeps its disk, so your data stays.
+As of December 2026 their free offers are trial credits or paid plans for new users, not lasting free plans. Render's free plan works (Part 2) because the data is kept on Neon instead of Render's disk, which is erased whenever the server restarts.

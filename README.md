@@ -17,7 +17,7 @@ Back a local business in a few taps, or raise money for your own: with rewards, 
 
 </div>
 
-> **About the live demo:** it runs entirely in your browser, so nothing is sent to a server. Accounts, campaigns and contributions are saved in *your* browser only, and payments use a demo checkout. The first account you create becomes that browser's admin, so you can try every feature. For a shared platform with real payments, run the [full app](#option-2--full-app-with-the-server).
+> **Two ways to run it online, both free:** on its own, the GitHub Pages site is a demo that keeps data in each visitor's browser. Connect it to the free **Render + Neon** server and database, and it becomes the full shared platform with real accounts, notifications, admins and payments. The step-by-step guide is in [deploy/README.md](deploy/README.md).
 
 ---
 
@@ -70,12 +70,12 @@ The whole interface switches to **Bangla** in one tap, with Bangla digits and da
 | --- | --- |
 | **Lighthouse** (mobile · desktop) | Home **99 · 99** performance; **100** accessibility, best practices and SEO on every page tested |
 | **Accessibility** | **0 issues** from axe-core (WCAG 2.1 AA) across 32 page states in light and dark mode. Keyboard navigation, a skip link, focus management and screen-reader labels throughout |
-| **Tests** | 24 website tests (React Testing Library) and 19 API tests (`node:test`), run by GitHub Actions on every pull request |
+| **Tests** | 24 website tests (React Testing Library) and 23 API tests (`node:test`), run on **both SQLite and PostgreSQL** by GitHub Actions. Includes stress tests that simultaneous payments are counted once and limited rewards can't be oversold |
 | **Performance** | Pages load on demand (code splitting), responsive WebP images, each page's code and photo are preloaded, and nothing jumps while loading |
 | **SEO and sharing** | Each page has its own title, description and link-preview image, plus a sitemap |
 | **Security** | scrypt passwords, hashed session tokens, rate-limited logins, validation of everything on the server, and payments verified server-to-server |
 
-Built with **React 18**, **React Router**, **Node.js + Express**, **SQLite** (better-sqlite3), and **SSLCommerz**. No UI framework: a small hand-written design system in `src/styles/global.css`.
+Built with **React 18**, **React Router**, **Node.js + Express**, **SQLite** or **PostgreSQL**, and **SSLCommerz**. No UI framework: a small hand-written design system in `src/styles/global.css`.
 
 ---
 
@@ -95,7 +95,7 @@ Opens http://localhost:3000. All data is kept in your browser, exactly like the 
 
 ### Option 2 — full app with the server
 
-The server (`server/`) stores accounts, campaigns, rewards, contributions, comments, notifications and reports in SQLite, and serves the website.
+The server (`server/`) stores accounts, campaigns, rewards, contributions, comments, notifications and reports, and serves the website. It uses **SQLite** (a single file, no setup) by default, or **PostgreSQL** when `DATABASE_URL` is set.
 
 ```bash
 npm run build:server
@@ -110,12 +110,14 @@ Then open http://localhost:4000. The database is created at `server/data/jogaar.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `4000` | Port the server listens on |
+| `DATABASE_URL` | _(none)_ | PostgreSQL connection string (e.g. Neon). Without it, SQLite is used |
 | `JOGAAR_DB` | `server/data/jogaar.db` | Path to the SQLite file |
 | `ADMIN_EMAILS` | _(none)_ | Comma-separated emails of admin accounts |
 | `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | _(none)_ | Turn on real payments (see below) |
 | `SSLCOMMERZ_LIVE` | `false` | `true` uses the live gateway; otherwise the sandbox |
 | `PUBLIC_URL` | `http://localhost:PORT` | The server's public address; SSLCommerz sends callbacks here |
-| `SITE_URL` | `PUBLIC_URL` | The website's address, where backers return after paying |
+| `SITE_URL` | `PUBLIC_URL` | The website's address, where backers return after paying. If it's on another address (e.g. GitHub Pages), it's also allowed to call the API |
+| `CORS_ORIGINS` | _(none)_ | Extra comma-separated web addresses allowed to call the API |
 
 **While developing**, run `npm run server` in one terminal and `npm start` in another, with `REACT_APP_API_URL=/api` in `.env.local`. The dev server forwards `/api` to port 4000.
 
@@ -138,6 +140,8 @@ npm test
 ```bash
 npm run test:server
 ```
+
+To run the server tests against PostgreSQL too, set `TEST_DATABASE_URL` to a throwaway database (its tables are dropped first).
 
 ---
 
@@ -164,8 +168,15 @@ Use the test card `4111 1111 1111 1111`, any future expiry, CVV `111` and OTP `1
 
 ## Hosting for free
 
-- **Website (live demo):** every push to `master` builds the site and publishes it to GitHub Pages at **https://kmmehedihassan.github.io/Jogaar/** (`.github/workflows/pages.yml`).
-- **Full app with server, database and payments:** a free Oracle Cloud server and a one-command setup with automatic HTTPS. See [deploy/README.md](deploy/README.md).
+| Part | Free service | What it does |
+| --- | --- | --- |
+| Website | **GitHub Pages** | Rebuilt and published on every push to `master` at **https://kmmehedihassan.github.io/Jogaar/** |
+| Server | **Render** (`render.yaml` Blueprint) | The API, payments and notifications. Sleeps when idle; the site shows "Starting the server…" while it wakes |
+| Database | **Neon** (PostgreSQL) | All shared data; no card needed |
+
+Alternatively, run everything on one always-on **Oracle Cloud Always Free** server with a one-command setup and automatic HTTPS.
+
+The step-by-step guide for each, click by click, is in **[deploy/README.md](deploy/README.md)**.
 
 ---
 
@@ -183,10 +194,12 @@ src/
 server/
   app.js            REST API under /api
   sslcommerz.js     payment gateway client
-  db.js             SQLite schema, migrations and sample data
+  db.js             tables, upgrades and sample data (both databases)
+  database.js       one async interface over SQLite and PostgreSQL
   index.js          starts the server and serves the built website
   test/             API and payment tests
 scripts/            build helpers (GitHub Pages pages, sitemap; server build)
-deploy/             free hosting kit: Docker Compose, Caddy (HTTPS), setup script, guide
+deploy/             hosting guide, plus the Oracle kit: Docker Compose, Caddy (HTTPS), setup script
+render.yaml         Render Blueprint for the free API server
 docs/screenshots/   images used in this README
 ```
