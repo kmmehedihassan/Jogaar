@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kmmehedihassan.github.io/Jogaar/sitemap.xml
