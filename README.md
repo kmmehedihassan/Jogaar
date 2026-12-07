@@ -29,7 +29,7 @@ Back a local business in a few taps, or raise money for your own: with reward ti
 
 - [Why Jogaar](#why-jogaar)
 - [Live now](#live-now)
-- [Features](#features): backers, entrepreneurs, admins, payments, Bangla, dark mode, phones
+- [Features](#features): backers, entrepreneurs, admins, [payments](#-real-payments-with-sslcommerz), Bangla, dark mode, phones
 - [How it works](#how-it-works)
 - [Quality](#quality)
 - [Architecture](#architecture)
@@ -61,6 +61,7 @@ Back a local business in a few taps, or raise money for your own: with reward ti
 | 🌐 **Website** | https://kmmehedihassan.github.io/Jogaar/ | GitHub Pages, rebuilt on every push to `master` |
 | ⚙️ **API server** | https://jogaar-api.onrender.com/api/health | Render (free web service, Singapore) |
 | 🗄️ **Database** | PostgreSQL 17 | Neon (free, Singapore) |
+| 💳 **Payments** | SSLCommerz **sandbox** (test mode: [try it](#-real-payments-with-sslcommerz)) | bKash, Nagad, Rocket, cards; no real money moves |
 
 Everything runs on free plans. The server sleeps after 15 minutes without visitors; the first visit after that shows **"Starting the server…"** for up to a minute while it wakes up.
 
@@ -93,15 +94,46 @@ Everything runs on free plans. The server sleeps after 15 minutes without visito
 
 Admins are the accounts whose emails are listed in the server's `ADMIN_EMAILS` setting.
 
-### 💳 Real payments
+### 💳 Real payments with SSLCommerz
 
-When the server has SSLCommerz credentials, backers pay on SSLCommerz's secure page with bKash, Nagad, Rocket, cards or internet banking. The server **confirms every payment directly with SSLCommerz** before recording it. Here is a real run through the SSLCommerz sandbox:
+Backers pay on **SSLCommerz's secure page** with **bKash, Nagad, Rocket, Upay, cards or internet banking**. Jogaar never sees card numbers or PINs, and the server **confirms every payment directly with SSLCommerz** before counting it. The live site runs in **sandbox (test) mode** right now, so you can try the whole flow and no real money moves.
 
-| 1. Choose amount and reward | 2. Pay on SSLCommerz | 3. Back on Jogaar, confirmed |
-| --- | --- | --- |
-| <img src="docs/screenshots/payment-1-checkout.webp" alt="Continue to payment" /> | <img src="docs/screenshots/payment-2-sslcommerz.webp" alt="SSLCommerz payment page" /> | <img src="docs/screenshots/payment-3-confirmed.webp" alt="Payment confirmed" /> |
+These screenshots are a real run through the SSLCommerz sandbox:
 
-Without credentials, a clearly labelled demo checkout is used and nothing is charged.
+| 1. Choose an amount and reward | 2. Pay by card… | …or by mobile banking |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/payment-1-checkout.webp" alt="Pledge form with amount chips, message, and the Continue to payment button" width="260" /> | <img src="docs/screenshots/payment-2-sslcommerz.webp" alt="SSLCommerz payment page with the test card filled in" width="250" /> | <img src="docs/screenshots/payment-2-mobile-banking.webp" alt="SSLCommerz mobile banking options: bKash, Nagad, mCash, Upay and more" width="250" /> |
+
+| 3. Back on Jogaar, payment confirmed | 4. In the backer's dashboard |
+| :---: | :---: |
+| <img src="docs/screenshots/payment-3-confirmed.webp" alt="Campaign page showing 'Thank you! Your payment was received' and the raised amount going up" /> | <img src="docs/screenshots/payment-4-contributions.webp" alt="Dashboard Contributions tab listing the payment, method and reward" /> |
+| **5. The owner is notified instantly** | **Cancelled or failed? Nothing is charged** |
+| <img src="docs/screenshots/payment-6-owner-notified.webp" alt="Campaign owner's notification: Nusrat Jahan backed Retro Cafe with ৳2,500" /> | <img src="docs/screenshots/payment-5-cancelled.webp" alt="Campaign page showing 'You cancelled the payment. Nothing was charged.'" /> |
+
+<table>
+<tr>
+<td width="250"><img src="docs/screenshots/payment-phone.webp" alt="SSLCommerz checkout on a phone, showing bKash, Rocket, Upay and other mobile wallets" width="230" /></td>
+<td>
+
+**Works the same on phones.** Most backers in Bangladesh pay with a mobile wallet, so checkout is designed for small screens from start to finish.
+
+**Try it yourself on the live site.** Log in, open any campaign, click **Continue to payment** and use the sandbox test card:
+
+| Card number | Expiry | CVV | OTP |
+| --- | --- | --- | --- |
+| `4111 1111 1111 1111` | any future date | `111` | `111111` |
+
+For mobile banking in the sandbox, choose any wallet and pick the *success* option.
+
+**Safe by design**
+- The amount, transaction ID, currency and validation ID must all match before a contribution is recorded.
+- It is counted **exactly once**, even if the redirect and SSLCommerz's background notice (IPN) arrive at the same moment.
+- Limited rewards can't be oversold, even when several people pay at once.
+- Without SSLCommerz settings, the server uses a clearly labelled demo checkout instead.
+
+</td>
+</tr>
+</table>
 
 ### 🇧🇩 বাংলা, 🌙 dark mode and 📱 phones
 
