@@ -179,7 +179,14 @@ function openPostgres(url) {
  */
 function connect({ url, file } = {}) {
   if (file) return openSqlite(file);
-  url = url || process.env.DATABASE_URL;
+  url = (url || process.env.DATABASE_URL || "").trim();
+  if (url && !/^postgres(ql)?:\/\//.test(url)) {
+    // pg would otherwise fail with a puzzling "getaddrinfo ENOTFOUND base".
+    throw new Error(
+      `DATABASE_URL must be a connection string starting with postgresql:// (it starts with "${url.slice(0, 12)}…"). ` +
+        "Copy it from Neon → Connect, with connection pooling on."
+    );
+  }
   if (url) return openPostgres(url);
   return openSqlite(process.env.JOGAAR_DB || path.join(__dirname, "data", "jogaar.db"));
 }
