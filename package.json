@@ -51,5 +51,11 @@
     "react-router-dom": "^5.3.4",
     "react-scripts": "5.0.1",
     "web-vitals": "^2.1.4"
+  },
+  "license": "MIT",
+  "description": "Crowdfunding for small businesses and aspiring entrepreneurs in Bangladesh",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kmmehedihassan/Jogaar.git"
   }
 }
