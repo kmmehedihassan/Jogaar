@@ -119,6 +119,8 @@ Then open http://localhost:4000. The database is created at `server/data/jogaar.
 | `SITE_URL` | `PUBLIC_URL` | The website's address, where backers return after paying. If it's on another address (e.g. GitHub Pages), it's also allowed to call the API |
 | `CORS_ORIGINS` | _(none)_ | Extra comma-separated web addresses allowed to call the API |
 
+`npm run server` also reads `.env.local` if it exists, so after `neon deploy` (which writes `DATABASE_URL` there) it uses your Neon database. That file holds the password and is never committed.
+
 **While developing**, run `npm run server` in one terminal and `npm start` in another, with `REACT_APP_API_URL=/api` in `.env.local`. The dev server forwards `/api` to port 4000.
 
 ### Option 3 — Docker

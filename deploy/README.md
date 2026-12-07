@@ -76,11 +76,13 @@ Visitors ──► GitHub Pages (website) ──► Render (Jogaar server, free)
    - **Project name:** `jogaar`
    - **Region:** **AWS Asia Pacific (Singapore)**, the same region as the server in Step 2, so they're fast together.
    - Keep the other defaults and click **Create project**.
-3. On the project dashboard, click **Connect** (or **Connection string**), make sure the database is `neondb`, and **copy the connection string**. It looks like:
+3. On the project dashboard, click **Connect** (or **Connection string**), make sure the database is `neondb` and **Connection pooling** is on, and **copy the connection string**. It looks like this (note `-pooler` in the address):
 
    ```
-   postgresql://neondb_owner:AbC123xyz@ep-cool-name-123456.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+   postgresql://neondb_owner:AbC123xyz@ep-cool-name-123456-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
    ```
+
+   Using the Neon CLI instead? `neon deploy` writes the same address into `.env.local` as `DATABASE_URL` (the pooled one). `npm run server` reads that file, so your own computer uses Neon too.
 
    This contains a password: **keep it private**. Never put it on GitHub. You'll paste it into Render only.
 

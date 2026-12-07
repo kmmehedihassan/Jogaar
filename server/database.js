@@ -109,7 +109,17 @@ function openSqlite(file) {
 
 /* ------------------------------- PostgreSQL ------------------------------ */
 
+/**
+ * Hosted databases such as Neon hand out URLs with sslmode=require. The pg driver already
+ * treats that as verify-full (encrypted and the certificate checked) but prints a warning
+ * on every start; spell it out so the logs stay clean and the behaviour can't change.
+ */
+function strictSsl(url) {
+  return url.replace(/([?&]sslmode=)(prefer|require|verify-ca)(?=&|$)/, "$1verify-full");
+}
+
 function openPostgres(url) {
+  url = strictSsl(url);
   const { Pool, types } = require("pg");
   // Return BIGINT (counts, timestamps, amounts) and NUMERIC (sums) as JavaScript numbers.
   types.setTypeParser(20, (v) => (v === null ? null : Number(v)));
@@ -163,9 +173,15 @@ function openPostgres(url) {
  * Opens the database: PostgreSQL when `url` (or DATABASE_URL) is set, otherwise SQLite
  * at `file` (or JOGAAR_DB, default server/data/jogaar.db; ":memory:" for a throwaway one).
  */
-function connect({ url = process.env.DATABASE_URL, file } = {}) {
+/**
+ * An explicit `file` (tests use ":memory:") always means SQLite, so a DATABASE_URL in the
+ * environment can never point a test at a real database. Otherwise DATABASE_URL picks PostgreSQL.
+ */
+function connect({ url, file } = {}) {
+  if (file) return openSqlite(file);
+  url = url || process.env.DATABASE_URL;
   if (url) return openPostgres(url);
-  return openSqlite(file || process.env.JOGAAR_DB || path.join(__dirname, "data", "jogaar.db"));
+  return openSqlite(process.env.JOGAAR_DB || path.join(__dirname, "data", "jogaar.db"));
 }
 
 module.exports = { connect, toPg };

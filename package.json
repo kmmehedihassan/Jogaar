@@ -3,8 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@neon/config": "^1.14.17",
-    "@neon/env": "^2.1.20",
     "better-sqlite3": "^12.11.1",
     "express": "^5.3.0",
     "pg": "^8.23.1"
@@ -14,7 +12,7 @@
     "build": "react-scripts build",
     "build:pages": "react-scripts build && node scripts/build-pages.js",
     "build:server": "node scripts/build-with-server.js",
-    "server": "node server/index.js",
+    "server": "node --env-file-if-exists=.env.local server/index.js",
     "test": "react-scripts test",
     "test:server": "node --test --test-concurrency=1 server/test/api.test.js server/test/payments.test.js",
     "eject": "react-scripts eject"
@@ -42,6 +40,8 @@
     "node": ">=18"
   },
   "devDependencies": {
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20",
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^13.3.0",
     "@testing-library/user-event": "^13.5.0",
